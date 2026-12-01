@@ -1,6 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -14,7 +13,7 @@ namespace Demo.Tests
             shield.DemoMode = true;
             shield.ApproverGroup = "Managers";   // only people in the Managers group may approve
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
-            tool.If("Amount > 100", NeedsApproval, "TooBig");
+            tool.If("Amount > 100", Rules.NeedsApproval, "TooBig");
 
             // Every decision AgentShield makes is sent to your audit log.
             // Here the log just prints each decision. A real application writes to its own file or database.

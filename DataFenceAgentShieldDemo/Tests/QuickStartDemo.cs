@@ -1,6 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -34,7 +33,7 @@ namespace Demo.Tests
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
 
             // STEP 2. Add a rule: a refund over 100 needs a person to approve it.
-            tool.If("Amount > 100", NeedsApproval);
+            tool.If("Amount > 100", Rules.NeedsApproval);
 
             // STEP 3. The AI asks for a tool by name and sends its values as text. Give both to AgentShield.
             // What the AI sent. This is text from the AI, not something you wrote.

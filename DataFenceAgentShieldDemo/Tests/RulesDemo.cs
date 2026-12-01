@@ -1,6 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -30,11 +29,11 @@ namespace Demo.Tests
             //   in the result, so you can see which rule made the decision.
             //   The test is the text in quotes. It looks at the refund and decides.
             //   Read as: "if the refund amount is over 100, a person must approve it. Otherwise it is allowed."
-            tool.If("Amount > 100", NeedsApproval, "RefundOverLimit");
+            tool.If("Amount > 100", Rules.NeedsApproval, "RefundOverLimit");
 
             // RULE 2. Same idea, with a different name. This one uses Deny() because a blocked order must never be refunded.
             //   Read as: "if the order id starts with blocked-, refuse it. Otherwise it is allowed."
-            tool.If("OrderId starts with blocked-", Deny, "RefundBlockedOrder");
+            tool.If("OrderId starts with blocked-", Rules.Deny, "RefundBlockedOrder");
 
             // What the AI sent (made-up sample values). This is text from the AI, not something you wrote.
             var aiTool = "IssueRefund";

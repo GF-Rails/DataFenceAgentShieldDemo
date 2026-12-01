@@ -1,7 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using DataFence.AgentShield.InMemory;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -19,7 +17,7 @@ namespace Demo.Tests
             shield.Clock = clock;
             shield.RequestStatus = store;
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
-            tool.If("Amount > 100", NeedsApproval, "TooBig");
+            tool.If("Amount > 100", Rules.NeedsApproval, "TooBig");
 
             var alice = Caller.Create("alice");
             var ct = CancellationToken.None;

@@ -1,6 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {

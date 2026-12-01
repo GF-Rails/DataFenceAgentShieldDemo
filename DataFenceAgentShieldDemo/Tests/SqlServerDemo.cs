@@ -1,7 +1,6 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 using DataFence.AgentShield.SqlServer;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -90,7 +89,7 @@ namespace Demo.Tests
             shield.ApproverGroup = "Managers";
             shield.PayloadProtection = protector;
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
-            tool.If("Amount > 100", NeedsApproval, "TooBig");
+            tool.If("Amount > 100", Rules.NeedsApproval, "TooBig");
             return shield;
         }
     }

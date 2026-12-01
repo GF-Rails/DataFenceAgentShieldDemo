@@ -1,6 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -21,9 +20,9 @@ namespace Demo.Tests
             string? owner = GetOrderOwner(refund.OrderId);
             if (owner == user.CallerId)
             {
-                return Pass;
+                return Rules.Pass;
             }
-            return Deny("This order does not belong to you.");
+            return Rules.Deny("This order does not belong to you.");
         }
     }
 

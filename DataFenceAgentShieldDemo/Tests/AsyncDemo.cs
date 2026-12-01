@@ -1,6 +1,5 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -21,7 +20,7 @@ namespace Demo.Tests
             var user = Caller.Create("user-1001");
 
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
-            tool.If("Amount > 100", NeedsApproval, "TooBig");
+            tool.If("Amount > 100", Rules.NeedsApproval, "TooBig");
 
             // What the AI sent. This is text from the AI, not something you wrote.
             var aiTool = "IssueRefund";

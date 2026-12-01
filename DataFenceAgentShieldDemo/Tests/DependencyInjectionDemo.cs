@@ -1,10 +1,8 @@
 ﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 using DataFence.AgentShield.DependencyInjection;
-using DataFence.AgentShield.InMemory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using static DataFence.AgentShield.Rules;
 
 namespace Demo.Tests
 {
@@ -36,7 +34,7 @@ namespace Demo.Tests
                 shield.ApproverGroup = "Managers";   // only people in the Managers group may approve
                 var refundService = provider.GetRequiredService<YourRefundCode>();
                 var refundTool = shield.Allow<Refund>(refundService.IssueRefund);
-                refundTool.If("Amount > 100", NeedsApproval, "RefundOverLimit");
+                refundTool.If("Amount > 100", Rules.NeedsApproval, "RefundOverLimit");
             });
             Console.WriteLine("Registered.\n");
 
