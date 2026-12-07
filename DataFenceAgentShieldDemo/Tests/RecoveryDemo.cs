@@ -1,4 +1,4 @@
-﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
+// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 
 namespace Demo.Tests
@@ -7,37 +7,62 @@ namespace Demo.Tests
     {
         public static async Task StartDemo()
         {
-            // Demos run in DemoMode to illustrate the features. Do not use DemoMode in production.
             var myCode = new YourRefundCode();
-            var clock = new DemoClock();   // a clock we control, so the demo does not have to wait
-            var store = new InMemoryActionLifecycleStore(clock);   // where AgentShield keeps the state of each request
+            var clock = new DemoClock();
+            var store = new InMemoryActionLifecycleStore(clock);
 
-            var shield = new AgentShield();
-            shield.DemoMode = true;
-            shield.Clock = clock;
-            shield.RequestStatus = store;
+            var options = new AgentShieldOptions { TestMode = true, Clock = clock, RequestStatus = store };
+            var shield = new AgentShield(options);
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
             tool.If("Amount > 100", Rules.NeedsApproval, "TooBig");
 
             var alice = Caller.Create("alice");
             var ct = CancellationToken.None;
 
-            // Imagine your program crashes while your refund method is running.
-            // Nobody knows if the money was sent. The next lines pretend that happened.
-            Console.WriteLine("1. The program crashes in the middle of a refund of 50.");
-            var binding = RequestBinding.Create("IssueRefund", 1, ArgumentFingerprint.Compute(new Refund("ORD-48213", 50m)))!;
-            var request = (await store.RegisterAsync(RequestIdentity.Create("default", "alice", "crashed-request")!, binding, ct)).Record!;
-            await store.ClaimExecutionAsync("default", request.ActionId, request.Revision, binding, Guid.NewGuid(), TimeSpan.FromMinutes(1), ct);
-            Console.WriteLine("   State: " + (await store.GetAsync("default", request.ActionId, ct)).Record!.State);
+            Console.WriteLine("1. (approved) Run recovery on a schedule, for example every minute. It looks for refunds left unfinished because the program died. Nothing is unfinished here.");
+            var report1 = await shield.RecoverAbandonedAsync(10, null, ct);
+            Console.WriteLine(report1 + "\n");
 
-            // RecoverAbandonedAsync finds requests that were left unfinished. Call it on a schedule.
-            Console.WriteLine("\n2. Five minutes later, recovery runs:");
+            Console.WriteLine("2. (approved) A normal refund of 20 finishes by itself. Recovery has nothing to do with it.");
+            var normal2 = await shield.RunAsync(alice, "IssueRefund", "{\"orderId\":\"ORD-48214\",\"amount\":20}", "normal-request-2");
+            var report2 = await shield.RecoverAbandonedAsync(10, null, ct);
+            Console.WriteLine("Result: " + normal2.Status);
+            Console.WriteLine(report2 + "\n");
+
+            Console.WriteLine("3. (approved) The program died in the middle of a refund of 50 (the first 3 lines pretend that). Five minutes later, recovery runs and marks it OutcomeUnknown. It is never sent again.");
+            var binding3 = RequestBinding.Create("IssueRefund", 1, ArgumentFingerprint.Compute(new Refund("ORD-48213", 50m)))!;
+            var request3 = (await store.RegisterAsync(RequestIdentity.Create("default", "alice", "crashed-request-3")!, binding3, ct)).Record!;
+            await store.ClaimExecutionAsync("default", request3.ActionId, request3.Revision, binding3, Guid.NewGuid(), TimeSpan.FromMinutes(1), ct);
             clock.Advance(TimeSpan.FromMinutes(5));
-            Console.WriteLine("   " + await shield.RecoverAbandonedAsync(10, null, ct));
-            Console.WriteLine("   State: " + (await store.GetAsync("default", request.ActionId, ct)).Record!.State);
-            Console.WriteLine("   The request is marked OutcomeUnknown. Your method is never run again, so nobody is refunded twice by accident.");
+            var report3 = await shield.RecoverAbandonedAsync(10, null, ct);
+            var state3 = (await store.GetAsync("default", request3.ActionId, ct)).Record!.State;
+            Console.WriteLine(report3);
+            Console.WriteLine("State: " + state3 + "\n");
 
-            Console.WriteLine($"\nYour refund method ran {myCode.Calls} time(s).\n");
+            Console.WriteLine("4. (blocked) A refund of 500 waits for a manager. It never started, so recovery leaves it alone.");
+            var waiting4 = await shield.RunAsync(alice, "IssueRefund", "{\"orderId\":\"ORD-48215\",\"amount\":500}", "waiting-request-4");
+            var report4 = await shield.RecoverAbandonedAsync(10, null, ct);
+            Console.WriteLine("Result: " + waiting4.Status);
+            Console.WriteLine(report4 + "\n");
+
+            Console.WriteLine("5. (blocked) The program died in the middle of a refund of 50 (the first 3 lines pretend that). Recovery runs only 30 seconds later. The refund may still be running, so recovery leaves it alone.");
+            var binding5 = RequestBinding.Create("IssueRefund", 1, ArgumentFingerprint.Compute(new Refund("ORD-48216", 50m)))!;
+            var request5 = (await store.RegisterAsync(RequestIdentity.Create("default", "alice", "crashed-request-5")!, binding5, ct)).Record!;
+            await store.ClaimExecutionAsync("default", request5.ActionId, request5.Revision, binding5, Guid.NewGuid(), TimeSpan.FromMinutes(1), ct);
+            clock.Advance(TimeSpan.FromSeconds(30));
+            var report5 = await shield.RecoverAbandonedAsync(10, null, ct);
+            var state5 = (await store.GetAsync("default", request5.ActionId, ct)).Record!.State;
+            Console.WriteLine(report5);
+            Console.WriteLine("State: " + state5 + "\n");
+
+            Console.WriteLine("6. (blocked) The program died in the middle of a refund of 50 (the first 3 lines pretend that). After recovery the same refund arrives again with the same key. It is not sent a second time.");
+            var binding6 = RequestBinding.Create("IssueRefund", 1, ArgumentFingerprint.Compute(new Refund("ORD-48218", 50m)))!;
+            var request6 = (await store.RegisterAsync(RequestIdentity.Create("default", "alice", "crashed-request-6")!, binding6, ct)).Record!;
+            await store.ClaimExecutionAsync("default", request6.ActionId, request6.Revision, binding6, Guid.NewGuid(), TimeSpan.FromMinutes(1), ct);
+            clock.Advance(TimeSpan.FromMinutes(5));
+            await shield.RecoverAbandonedAsync(10, null, ct);
+            var retry6 = await shield.RunAsync(alice, "IssueRefund", "{\"orderId\":\"ORD-48218\",\"amount\":50}", "crashed-request-6");
+            Console.WriteLine("Result: " + retry6.Status + " " + retry6.SafeMessage + "\n");
         }
     }
 }

@@ -7,58 +7,128 @@ namespace Demo.Tests
     {
         public static void StartDemo()
         {
-            // Demos run in DemoMode to illustrate the features. Do not use DemoMode in production.
-            var myCode = new YourRefundCode();
-            var shield = new AgentShield();
-            shield.DemoMode = true;
+            // TestMode lets you try a rule before building the infrastructure. Do not use TestMode in production.
+            var testOptions = new AgentShieldOptions { TestMode = true };
             var user = Caller.Create("user-1001");
 
-            // This line tells AgentShield: "the AI is allowed to ask for a refund".
-            //   "IssueRefund" is the name the AI uses when it asks.
-            //   refund is the information the AI sent (the order and the amount).
-            //   myCode.IssueRefund is your own method. AgentShield runs it only if your rules allow it.
-            var tool = shield.Allow<Refund>(myCode.IssueRefund);
+            Console.WriteLine("1. (approved) TestMode. No rule. The AI asks for a refund of 25, so it runs.");
+            var shield1 = new AgentShield(testOptions);
+            var tool1 = shield1.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            var result1 = shield1.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":25}");
+            Console.WriteLine("Result: " + result1.Status + "\n");
 
-            // A rule can give three answers:
-            //   Pass            = this rule has no objection.
-            //   NeedsApproval() = wait. A person can approve it (your method then runs) or reject it.
-            //   Deny()          = refuse it for good. Nobody can approve it and your method never runs.
-            //
-            // RULE 1. A rule has two parts: a name, then a test.
-            //   "RefundOverLimit" is the rule name. When this rule stops a request, AgentShield puts this name
-            //   in the result, so you can see which rule made the decision.
-            //   The test is the text in quotes. It looks at the refund and decides.
-            //   Read as: "if the refund amount is over 100, a person must approve it. Otherwise it is allowed."
-            tool.If("Amount > 100", Rules.NeedsApproval, "RefundOverLimit");
+            Console.WriteLine("2. (approved) TestMode. Rule: a refund over 100 needs a person to approve. The refund is 50, so it runs.");
+            var shield2 = new AgentShield(testOptions);
+            var tool2 = shield2.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool2.If("Amount > 100", Rules.NeedsApproval, "OverLimit");
+            var result2 = shield2.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":50}");
+            Console.WriteLine("Result: " + result2.Status + "\n");
 
-            // RULE 2. Same idea, with a different name. This one uses Deny() because a blocked order must never be refunded.
-            //   Read as: "if the order id starts with blocked-, refuse it. Otherwise it is allowed."
-            tool.If("OrderId starts with blocked-", Rules.Deny, "RefundBlockedOrder");
+            Console.WriteLine("3. (approved) TestMode. Rule: refuse any order id containing TEST. The order is ORD-1, so it runs.");
+            var shield3 = new AgentShield(testOptions);
+            var tool3 = shield3.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool3.If("OrderId contains TEST", Rules.Deny, "NoTestOrders");
+            var result3 = shield3.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":25}");
+            Console.WriteLine("Result: " + result3.Status + "\n");
 
-            // What the AI sent (made-up sample values). This is text from the AI, not something you wrote.
-            var aiTool = "IssueRefund";
-            var aiValues = "{\"orderId\":\"ORD-48213\",\"amount\":25}";
+            Console.WriteLine("4. (approved) Not TestMode. Rule: a refund over 100 needs a person to approve. The refund is 50, so it runs.");
+            var options4 = new AgentShieldOptions();
+            options4.RequestStatus = new InMemoryActionLifecycleStore();   // where AgentShield saves each request. Use a database store in production.
+            options4.PayloadProtection = new EncryptingProtector();   // locks the saved values while a request waits for a person
+            options4.ApproverGroup = "Managers";                           // only people in the Managers group may approve
+            var shield4 = new AgentShield(options4);
+            var tool4 = shield4.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool4.If("Amount > 100", Rules.NeedsApproval, "OverLimit");
+            var result4 = shield4.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":50}");
+            Console.WriteLine("Result: " + result4.Status + "\n");
 
-            Console.WriteLine("1. The AI asks for a refund of 25:");
-            var small = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("   Result: " + small.Status);
+            Console.WriteLine("5. (approved) Not TestMode. Rule: refuse any order id ending with -VOID. The order is ORD-VOID-1, where VOID is not at the end, so it runs.");
+            var options5 = new AgentShieldOptions();
+            options5.RequestStatus = new InMemoryActionLifecycleStore();
+            options5.PayloadProtection = new EncryptingProtector();   // locks the saved values while a request waits for a person
+            options5.ApproverGroup = "Managers";
+            var shield5 = new AgentShield(options5);
+            var tool5 = shield5.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool5.If("OrderId ends with -VOID", Rules.Deny, "NoVoidOrders");
+            var result5 = shield5.Run(user, "IssueRefund", "{\"orderId\":\"ORD-VOID-1\",\"amount\":25}");
+            Console.WriteLine("Result: " + result5.Status + "\n");
 
-            Console.WriteLine("\n2. The AI asks for a refund of 100. Exactly 100 is not over 100, so it is allowed:");
-            aiValues = "{\"orderId\":\"ORD-48214\",\"amount\":100}";
-            var exact = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("   Result: " + exact.Status);
+            Console.WriteLine("6. (approved) Not TestMode. Rule: a VIP order over 50 needs a person to approve. The refund is 40, so only one of the two tests is true and it runs.");
+            var options6 = new AgentShieldOptions();
+            options6.RequestStatus = new InMemoryActionLifecycleStore();
+            options6.PayloadProtection = new EncryptingProtector();   // locks the saved values while a request waits for a person
+            options6.ApproverGroup = "Managers";
+            var shield6 = new AgentShield(options6);
+            var tool6 = shield6.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool6.If("OrderId starts with VIP- and Amount > 50", Rules.NeedsApproval, "VipReview");
+            var result6 = shield6.Run(user, "IssueRefund", "{\"orderId\":\"VIP-1\",\"amount\":40}");
+            Console.WriteLine("Result: " + result6.Status + "\n");
 
-            Console.WriteLine("\n3. The AI asks for a refund of 5000. Rule 1 says a person must approve:");
-            aiValues = "{\"orderId\":\"ORD-48215\",\"amount\":5000}";
-            var big = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("   Result: " + big.Status + " (" + big.SafeMessage + ")");
+            Console.WriteLine("7. (blocked) TestMode. Rule: a refund over 100 needs a person to approve. The refund is 5000, so it waits for a person.");
+            var shield7 = new AgentShield(testOptions);
+            var tool7 = shield7.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool7.If("Amount > 100", Rules.NeedsApproval, "OverLimit");
+            var result7 = shield7.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":5000}");
+            Console.WriteLine("Result: " + result7.Status + " (" + result7.SafeMessage + ")\n");
 
-            Console.WriteLine("\n4. The AI asks for a refund on order blocked-77. Rule 2 refuses it:");
-            aiValues = "{\"orderId\":\"blocked-77\",\"amount\":10}";
-            var blocked = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("   Result: " + blocked.Status + " (" + blocked.SafeMessage + ")");
+            Console.WriteLine("8. (blocked) TestMode. Rule: refuse any order id containing TEST. The order is ORD-TEST-5, so it is refused.");
+            var shield8 = new AgentShield(testOptions);
+            var tool8 = shield8.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool8.If("OrderId contains TEST", Rules.Deny, "NoTestOrders");
+            var result8 = shield8.Run(user, "IssueRefund", "{\"orderId\":\"ORD-TEST-5\",\"amount\":25}");
+            Console.WriteLine("Result: " + result8.Status + " (" + result8.SafeMessage + ")\n");
 
-            Console.WriteLine($"\nYour refund method ran {myCode.Calls} time(s).\n");
+            Console.WriteLine("9. (blocked) TestMode. A rule with a typo (Amout instead of Amount). Check() reports it and every request is refused.");
+            var shield9 = new AgentShield(testOptions);
+            var tool9 = shield9.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool9.If("Amout > 100", Rules.NeedsApproval, "Typo");
+            foreach (var problem in shield9.Check())
+                Console.WriteLine("Check found: " + problem);
+            var result9 = shield9.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":25}");
+            Console.WriteLine("Result: " + result9.Status + " (" + result9.SafeMessage + ")\n");
+
+            Console.WriteLine("10. (blocked) Not TestMode. Rule: a refund of 100 or more needs a person to approve. The refund is exactly 100, so it waits for a person.");
+            var options10 = new AgentShieldOptions();
+            options10.RequestStatus = new InMemoryActionLifecycleStore();
+            options10.PayloadProtection = new EncryptingProtector();   // locks the saved values while a request waits for a person
+            options10.ApproverGroup = "Managers";
+            var shield10 = new AgentShield(options10);
+            var tool10 = shield10.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool10.If("Amount >= 100", Rules.NeedsApproval, "FromLimit");
+            var result10 = shield10.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":100}");
+            Console.WriteLine("Result: " + result10.Status + " (" + result10.SafeMessage + ")\n");
+
+            Console.WriteLine("11. (blocked) Not TestMode. Rule: refuse any order id ending with -VOID. The order is ORD-2-VOID, so it is refused.");
+            var options11 = new AgentShieldOptions();
+            options11.RequestStatus = new InMemoryActionLifecycleStore();
+            options11.PayloadProtection = new EncryptingProtector();   // locks the saved values while a request waits for a person
+            options11.ApproverGroup = "Managers";
+            var shield11 = new AgentShield(options11);
+            var tool11 = shield11.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool11.If("OrderId ends with -VOID", Rules.Deny, "NoVoidOrders");
+            var result11 = shield11.Run(user, "IssueRefund", "{\"orderId\":\"ORD-2-VOID\",\"amount\":25}");
+            Console.WriteLine("Result: " + result11.Status + " (" + result11.SafeMessage + ")\n");
+
+            Console.WriteLine("12. (blocked) Not TestMode. Rule: a VIP order over 50 needs a person to approve. The refund is 60 on VIP-2, so both tests are true and it waits for a person.");
+            var options12 = new AgentShieldOptions();
+            options12.RequestStatus = new InMemoryActionLifecycleStore();
+            options12.PayloadProtection = new EncryptingProtector();   // locks the saved values while a request waits for a person
+            options12.ApproverGroup = "Managers";
+            var shield12 = new AgentShield(options12);
+            var tool12 = shield12.Tool<Refund>("IssueRefund", new MyRefund().IssueRefund);
+            tool12.If("OrderId starts with VIP- and Amount > 50", Rules.NeedsApproval, "VipReview");
+            var result12 = shield12.Run(user, "IssueRefund", "{\"orderId\":\"VIP-2\",\"amount\":60}");
+            Console.WriteLine("Result: " + result12.Status + " (" + result12.SafeMessage + ")\n");
+        }
+    }
+
+    // YOUR CODE: the method you already have. The AI asks to use it.
+    public class MyRefund
+    {
+        public string IssueRefund(Refund refund)
+        {
+            Console.WriteLine("Refund of " + refund.Amount + " issued for order " + refund.OrderId);
+            return "Refunded " + refund.Amount;
         }
     }
 }

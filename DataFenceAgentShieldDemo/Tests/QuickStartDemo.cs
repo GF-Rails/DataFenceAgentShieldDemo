@@ -23,10 +23,11 @@ namespace Demo.Tests
     {
         public static void StartDemo()
         {
-            // Demos run in DemoMode to illustrate the features. Do not use DemoMode in production.
+            // TestMode lets you try the rules before building the infrastructure. Do not use TestMode in production.
             var myCode = new YourRefundCode();
-            var shield = new AgentShield();
-            shield.DemoMode = true;
+            var options = new AgentShieldOptions();
+            options.TestMode = true;
+            var shield = new AgentShield(options);
             var user = Caller.Create("user-1001");
 
             // STEP 1. Tell AgentShield about your method.
@@ -40,14 +41,14 @@ namespace Demo.Tests
             var aiTool = "IssueRefund";
             var aiValues = "{\"orderId\":\"ORD-48213\",\"amount\":25}";
 
-            Console.WriteLine("1. The AI asks for a refund of 25:");
+            Console.WriteLine("1. The AI asks for a refund of 25.");
             var small = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("   Result: " + small.Status);
+            Console.WriteLine("Result: " + small.Status + "\n");
 
-            Console.WriteLine("\n2. The AI asks for a refund of 5000:");
+            Console.WriteLine("2. The AI asks for a refund of 5000.");
             aiValues = "{\"orderId\":\"ORD-48213\",\"amount\":5000}";
             var big = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("   Result: " + big.Status + " (no refund was issued)\n");
+            Console.WriteLine("Result: " + big.Status + " (no refund was issued)\n");
 
             Console.WriteLine($"Your refund method ran {myCode.Calls} time(s).\n");
         }

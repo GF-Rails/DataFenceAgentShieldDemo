@@ -1,4 +1,4 @@
-﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
+// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using System.Security.Cryptography;
 using DataFence.AgentShield;
 
@@ -12,14 +12,13 @@ namespace Demo.Tests
         public void Advance(TimeSpan by) { lock (this) _now += by; }
     }
 
-    /// <summary>An audit destination. AgentShield calls WriteAsync for every decision. Events never contain arguments
+    /// <summary>An audit destination. AgentShield calls Write (or WriteAsync) for every decision. Events never contain arguments
     /// or outputs.</summary>
-    internal sealed class ConsoleAuditLog : IAgentAuditLog
+    internal sealed class ConsoleAuditLog : IAuditLog
     {
-        public Task WriteAsync(AgentAuditEvent e, CancellationToken ct)
+        public void Write(AuditEvent e)
         {
             Console.WriteLine($"[audit] {e.Type,-18} caller={e.CallerId} tool={e.ToolName} state={e.State}" + (e.ErrorCode is null ? "" : $" code={e.ErrorCode}"));
-            return Task.CompletedTask;
         }
     }
 

@@ -2,6 +2,10 @@
 
 Namespace: DataFence.AgentShield. Derived from the source. All values are immutable and validated at construction.
 
+## Options are fixed at construction
+
+AgentShield copies its options when you create it, and validates them at that point. Changing the options object afterwards has no effect on a component that already exists, and no error or warning is raised. This is deliberate: a setting can never change while an async call is running. To apply a change, create a new AgentShield from the changed options (with dependency injection, change the configuration before the container builds the component). Per-request data is not part of the options and is unaffected.
+
 ## Value types
 | Type | Create | On bad input | Description |
 |---|---|---|---|
@@ -29,7 +33,7 @@ A factory that returns null on bad input never throws. Check the result for null
 | IToolRegistry | Resolve(toolName, version) | Returns Found, NotFound or VersionMismatch. Handlers come only from here. |
 | IAuthorizationHooks | AuthorizeToolAsync, AuthorizeOriginalCallerAsync, AuthorizeApproverAsync | Current permissions, never stored claims. |
 | IPayloadProtector | ProtectAsync, UnprotectAsync | Your protection of pending payloads. Throws PayloadProtectionException. |
-| IAgentAuditLog | WriteAsync(event, ct) | Your audit destination. Events carry no arguments or outputs. |
+| IAuditLog | Write(event), WriteAsync(event, ct) (default calls Write) | Your audit destination. Events carry no arguments or outputs. |
 | IActionLifecycleStore | see below | Provider contract. |
 
 ## IActionLifecycleStore
@@ -94,24 +98,25 @@ SqlServerActionLifecycleStore(connectionString, options) is a durable store. Ens
 
 | Member | Purpose |
 |---|---|
-| AddAgentShield(configure) | Registers one AgentShield (the simple facade) for the application. The configure action receives the service provider and the AgentShield, sets its settings and registers tools. Runs once, on first use. |
-| AddAgentShield() | Advanced. Registers the tool registry and AgentShieldEngine. The app registers IActionLifecycleStore and IAuthorizationHooks; IPayloadProtector, IAgentAuditLog, AgentShieldEngineOptions and TimeProvider are optional. |
+| AddAgentShield(configure) | Registers one AgentShield (the simple facade) for the application. The configure action receives AgentShieldOptions; a registered IAuditLog is applied first. Created on first use. |
+| AddAgentShield(configure, registerTools) | Same, and configure also receives the service provider. registerTools receives the provider and the AgentShield, runs once, and registers tools. The registered AgentShieldOptions is available from the service provider. |
+| AddAgentShield() | Advanced. Registers the tool registry and AgentShieldEngine. The app registers IActionLifecycleStore and IAuthorizationHooks; IPayloadProtector, IAuditLog, AgentShieldEngineOptions and TimeProvider are optional. |
 | AddAgentShieldTool | Registers one tool explicitly. Tools are never discovered automatically. |
 | AddAgentShieldRecovery | Hosted service that runs AgentShieldRecovery on an interval. |
 | ToolRegistry | Immutable registry that rejects duplicate name and version pairs. |
 
 ## Audit
 
-Implement IAgentAuditLog to write events to your own log. A DataFence Guardrails audit bridge is not available yet because the Guardrails AuditLogger is internal.
+Implement IAuditLog to write events to your own log. A DataFence Guardrails audit bridge is not available yet because the Guardrails AuditLogger is internal.
 
 Example: an audit log that adds one line per decision to a file. The full explanation and the notes about its limits are in the README, under "Audit log".
 
 ```csharp
-public class FileAuditLog : IAgentAuditLog
+public class FileAuditLog : IAuditLog
 {
     private static readonly object fileLock = new object();
 
-    public Task WriteAsync(AgentAuditEvent decision, CancellationToken cancellationToken)
+    public void Write(AuditEvent decision)
     {
         string line = decision.TimestampUtc + "  " + decision.Type + "  user: " + decision.CallerId + "  function: " + decision.ToolName;
 
@@ -119,8 +124,6 @@ public class FileAuditLog : IAgentAuditLog
         {
             File.AppendAllText("audit.log", line + "\n");
         }
-
-        return Task.CompletedTask;
     }
 }
 ```
@@ -143,7 +146,7 @@ When Status is Unlicensed, AgentShieldEngine.ExecuteAsync, ApproveAsync and Reje
 | Member | Description |
 |---|---|
 | Allow<TArgs>(method) | Registers one of your methods under its own method name. Takes a named method; a lambda does not throw but is reported by Check() and the tool refuses requests. Returns a ToolBuilder. |
-| Check() | Returns a list of setup problems (bad rule text, bad or duplicate names, missing handler, missing configuration, settings changed after the first request). An empty list means the setup is fine. Nothing in AgentShield throws for a setup mistake. Call it once after registering your tools. |
+| Check() | Returns a list of setup problems (bad rule text, bad or duplicate names, missing handler, missing configuration). An empty list means the setup is fine. Nothing in AgentShield throws for a setup mistake. Call it once after registering your tools. |
 | Tool<TArgs>(name, handler) | Registers your function (sync or async) under a name you choose, or as a lambda and returns a ToolBuilder. |
 | ToolBuilder.Rule(name, rule) | Adds a rule: Func<TArgs, RuleOutcome> or Func<Caller, TArgs, RuleOutcome>. Rules run in written order. |
 | ToolBuilder.RuleAsync(name, rule) | Asynchronous rule. |
@@ -157,9 +160,23 @@ When Status is Unlicensed, AgentShieldEngine.ExecuteAsync, ApproveAsync and Reje
 | Approve, Reject(approver, result) | Same as ApproveAsync and RejectAsync, taking the AgentShieldResult that Run returned instead of its ApprovalId. |
 | RecoverAbandonedAsync(batchSize, purgeOlderThan) | Marks abandoned executions OutcomeUnknown. Never runs a function again. |
 
-Settings: DemoMode, RequestStatus (IActionLifecycleStore), UserAuthorization (IAuthorizationHooks), ApproverGroup, PayloadProtection, AuditLog, Clock, Options. They lock after the first request.
+## AgentShieldOptions
+Set the properties, then pass the object to the AgentShield constructor: new AgentShield(options). AgentShield validates the options (an invalid value throws ArgumentException; a null object throws ArgumentNullException) and keeps its own copy. Changing the object afterwards, or changing AgentShield.Options, has no effect. new AgentShield() uses the defaults.
 
-ApproverGroup: only users in this group may approve or reject, for example shield.ApproverGroup = "Managers". The name is yours to choose ("Managers" is only an example, you could use "Approvers" or "Finance"). It must be exactly the same text, including capital letters, as the group you put on the Caller. Your application puts the groups on the Caller from its own sign-in: Caller.Create("maria", "Managers"). Anyone else is refused with ASA003. Caller.CreateForTenant(tenantId, userId, groups) is for applications with several tenants.
+| Property | Type | Default | Description |
+|---|---|---|---|
+| TestMode | bool | false | Lets you test a rule before you build the infrastructure around it. Keeps request status in memory and lets every user use every tool. State is lost when the program ends. ApproverGroup and PayloadProtection still work with it. Replace it before production. |
+| RequestStatus | IActionLifecycleStore | null | Where the state of every request is kept. Required unless TestMode is on. |
+| UserAuthorization | IAuthorizationHooks | null | Decides who may use which tools and who may approve. Required unless TestMode is on, or ApproverGroup is set. |
+| ApproverGroup | string | null | Only users in this group may approve or reject. |
+| PayloadProtection | IPayloadProtector | null | Protects the saved request while it waits for approval. |
+| AuditLog | IAuditLog | null | Receives one record for every decision. |
+| Clock | TimeProvider | null | The time source. Defaults to the system clock. |
+| ApprovalLifetime | TimeSpan | 24 hours | How long a pending approval stays valid. Must be greater than zero. |
+| ExecutionLeaseMargin | TimeSpan | 1 minute | Added to the tool timeout to form the lease that detects abandoned executions. Must not be negative. |
+| RequireDifferentApprover | bool | true | The approver must be a different caller than the requester. |
+
+ApproverGroup: only users in this group may approve or reject, for example options.ApproverGroup = "Managers". The name is yours to choose ("Managers" is only an example, you could use "Approvers" or "Finance"). It must be exactly the same text, including capital letters, as the group you put on the Caller. Your application puts the groups on the Caller from its own sign-in: Caller.Create("maria", "Managers"). Anyone else is refused with ASA003. Caller.CreateForTenant(tenantId, userId, groups) is for applications with several tenants.
 
 Amounts and currency: a number such as Amount is a plain number. AgentShield does not know its currency or unit, so 25, 25.00 and 25.0 are the same value. The currency is whatever your own method uses, so state it in the tool description you give the AI. Do not rely on AgentShield to tell dollars from cents.
 

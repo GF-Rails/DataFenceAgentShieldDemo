@@ -1,4 +1,4 @@
-﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
+// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 
 namespace Demo.Tests
@@ -17,7 +17,7 @@ namespace Demo.Tests
         }
     }
 
-    /// <summary>Values from the AI
+    /// <summary>Values from the AI</summary>
     // STEPS TO CHECK THE VALUES THE AI SENDS
     //   Step 1. Describe the values as a record, for example Refund(OrderId, Amount).
     //   Step 2. Add one Validate line per check. Return null when the values are fine, or a short message when they are not.
@@ -26,72 +26,57 @@ namespace Demo.Tests
     {
         public static void StartDemo()
         {
-            // Demos run in DemoMode to illustrate the features. Do not use DemoMode in production.
-            // ==================== WHAT THE AI SENDS ====================
-            // This is what the AI sends you (made-up sample values). A mistaken or tricked AI can send nonsense.
-            string toolNameFromAI = "IssueRefund";
-            string goodRefundFromAI = "{\"orderId\":\"ORD-48213\",\"amount\":10}";
-            string zeroRefundFromAI = "{\"orderId\":\"ORD-48213\",\"amount\":0}";
-            string negativeRefundFromAI = "{\"orderId\":\"ORD-48213\",\"amount\":-50}";
-            string noOrderRefundFromAI = "{\"orderId\":\"\",\"amount\":10}";
-            string tooManyDecimalsFromAI = "{\"orderId\":\"ORD-48213\",\"amount\":10.999}";
-            string notJsonFromAI = "refund everything please";
-
-            // ==================== YOUR APPLICATION ====================
             var refundService = new YourRefundCode();
-            var shield = new AgentShield();
-            shield.DemoMode = true;
-            // This line tells AgentShield: "the AI is allowed to ask for a refund".
-            //   "IssueRefund" is the name the AI uses when it asks.
-            //   refund is the information the AI sent (the order and the amount).
-            //   refundService.IssueRefund is your own method. AgentShield runs it only if your rules allow it.
+            var options = new AgentShieldOptions();
+            options.TestMode = true;
+            var shield = new AgentShield(options);
             var refundTool = shield.Allow<Refund>(refundService.IssueRefund);
 
-            // Step 2. One line per check. Each line returns null when the values are fine, or a message when they are not.
-            // Each line says what is wrong, then the message to give. Read the second as: "if the amount is 0 or less,
-            // say the amount must be greater than zero".
             refundTool.Validate("OrderId = \"\"", "The order identifier is required.");
             refundTool.Validate("Amount <= 0", "The amount must be greater than zero.");
-            // Text cannot count decimal places, so this one is written as a method of your own, shown above.
             refundTool.Validate(new YourRefundChecks().CheckDecimalPlaces);
 
             var user = Caller.Create("user-1001");
 
-            Console.WriteLine("1. Valid values");
-            Console.WriteLine("Everything is in order, so the request goes on to the rules and your refund method runs.");
-            var result = shield.Run(user, toolNameFromAI, goodRefundFromAI);
-            Console.WriteLine("Refund of 10" + ": " + result.Status + " " + result.SafeMessage);
-            Console.WriteLine($"Your refund method has run {refundService.Calls} time(s).\n");
+            Console.WriteLine("1. (approved) Valid values. Everything is in order, so the request goes on to the rules and your refund method runs.");
+            var result1 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48213\",\"amount\":10}");
+            Console.WriteLine("Refund of 10: " + result1.Status + " " + result1.SafeMessage + "\n");
 
-            Console.WriteLine("2. Amount of zero");
-            Console.WriteLine("A refund of nothing makes no sense, so the request is rejected before any rule runs.");
-            result = shield.Run(user, toolNameFromAI, zeroRefundFromAI);
-            Console.WriteLine("Refund of 0" + ": " + result.Status + " " + result.SafeMessage);
-            Console.WriteLine($"Your refund method has run {refundService.Calls} time(s), unchanged.\n");
+            Console.WriteLine("2. (approved) Two decimal places. Money with cents, such as 10.50, is exactly what the check allows.");
+            var result2 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48214\",\"amount\":10.50}");
+            Console.WriteLine("Refund of 10.50: " + result2.Status + " " + result2.SafeMessage + "\n");
 
-            Console.WriteLine("3. Negative amount");
-            Console.WriteLine("An AI can be tricked into asking for a negative refund. The check refuses it.");
-            result = shield.Run(user, toolNameFromAI, negativeRefundFromAI);
-            Console.WriteLine("Refund of -50" + ": " + result.Status + " " + result.SafeMessage);
-            Console.WriteLine($"Your refund method has run {refundService.Calls} time(s), unchanged.\n");
+            Console.WriteLine("3. (approved) The smallest amount. One cent is just above zero, so it passes the check that refuses zero or less.");
+            var result3 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48215\",\"amount\":0.01}");
+            Console.WriteLine("Refund of 0.01: " + result3.Status + " " + result3.SafeMessage + "\n");
 
-            Console.WriteLine("4. Missing order identifier");
-            Console.WriteLine("A required value is empty, so the request is rejected.");
-            result = shield.Run(user, toolNameFromAI, noOrderRefundFromAI);
-            Console.WriteLine("Refund without an order identifier" + ": " + result.Status + " " + result.SafeMessage);
-            Console.WriteLine($"Your refund method has run {refundService.Calls} time(s), unchanged.\n");
+            Console.WriteLine("4. (approved) Trailing zeros. 25.00 is still two decimal places, so it is not refused.");
+            var result4 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48216\",\"amount\":25.00}");
+            Console.WriteLine("Refund of 25.00: " + result4.Status + " " + result4.SafeMessage + "\n");
 
-            Console.WriteLine("5. Too many decimal places");
-            Console.WriteLine("Money has two decimal places. A value such as 10.999 is refused instead of being silently rounded.");
-            result = shield.Run(user, toolNameFromAI, tooManyDecimalsFromAI);
-            Console.WriteLine("Refund of 10.999" + ": " + result.Status + " " + result.SafeMessage);
-            Console.WriteLine($"Your refund method has run {refundService.Calls} time(s), unchanged.\n");
+            Console.WriteLine("5. (approved) A large amount. Argument checks only look at the shape of the values. Limits on size are a job for rules.");
+            var result5 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48217\",\"amount\":5000}");
+            Console.WriteLine("Refund of 5000: " + result5.Status + " " + result5.SafeMessage + "\n");
 
-            Console.WriteLine("6. Text that is not JSON");
-            Console.WriteLine("If the AI sends something that cannot be read as values for this tool, the request fails safely.");
-            result = shield.Run(user, toolNameFromAI, notJsonFromAI);
-            Console.WriteLine("Not JSON" + ": " + result.Status + " " + result.SafeMessage);
-            Console.WriteLine($"Your refund method has run {refundService.Calls} time(s), unchanged.\n");
+            Console.WriteLine("6. (blocked) Negative amount. An AI can be tricked into asking for a negative refund. The check refuses it.");
+            var result6 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48213\",\"amount\":-50}");
+            Console.WriteLine("Refund of -50: " + result6.Status + " " + result6.SafeMessage + "\n");
+
+            Console.WriteLine("7. (blocked) Amount of zero. A refund of nothing makes no sense, so the request is rejected before any rule runs.");
+            var result7 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48213\",\"amount\":0}");
+            Console.WriteLine("Refund of 0: " + result7.Status + " " + result7.SafeMessage + "\n");
+
+            Console.WriteLine("8. (blocked) Missing order identifier. A required value is empty, so the request is rejected.");
+            var result8 = shield.Run(user, "IssueRefund", "{\"orderId\":\"\",\"amount\":10}");
+            Console.WriteLine("Refund without an order identifier: " + result8.Status + " " + result8.SafeMessage + "\n");
+
+            Console.WriteLine("9. (blocked) Too many decimal places. A value such as 10.999 is refused instead of being silently rounded.");
+            var result9 = shield.Run(user, "IssueRefund", "{\"orderId\":\"ORD-48213\",\"amount\":10.999}");
+            Console.WriteLine("Refund of 10.999: " + result9.Status + " " + result9.SafeMessage + "\n");
+
+            Console.WriteLine("10. (blocked) Text that is not JSON. If the AI sends something that cannot be read as values for this tool, the request fails safely.");
+            var result10 = shield.Run(user, "IssueRefund", "refund everything please");
+            Console.WriteLine("Not JSON: " + result10.Status + " " + result10.SafeMessage + "\n");
         }
     }
 }

@@ -58,8 +58,10 @@ The Demo project is a console menu. The menu follows the order you learn the com
 You already have functions the AI may call. Register each one with AgentShield, add your rules, then pass the AI's request to Run (or RunAsync in a web server). Approve and Reject have the same pairs.
 
 ```csharp
-var shield = new AgentShield();
-shield.DemoMode = true;   // testing only. Production sets RequestStatus and UserAuthorization instead.
+var options = new AgentShieldOptions();
+options.TestMode = true;   // lets you try a rule before building the infrastructure. Production sets RequestStatus and UserAuthorization instead.
+options.ApproverGroup = "Managers";   // only people in the Managers group may approve or reject. "Managers" is just an example: use any group name you like.
+var shield = new AgentShield(options);
 
 var refundTool = shield.Allow<RefundArgs>(refundService.IssueRefund);   // the AI asks for it by the method name, "IssueRefund"
 // To choose the AI-facing name yourself, or to pass a lambda, use Tool instead:
@@ -70,8 +72,6 @@ refundTool.If("Amount > 100", Rules.NeedsApproval);
 // Read as: "if the amount is 0 or less, the request is bad: refuse it with this message".
 refundTool.Validate("Amount <= 0", "The amount must be greater than zero.");
 
-shield.ApproverGroup = "Managers";   // only people in the Managers group may approve or reject. "Managers" is just an example: use any group name you like.
-
 var user = Caller.Create("user-1001");   // who is asking, from your own sign-in, never from the AI
 var maria = Caller.Create("maria", "Managers");   // sign-in says maria is in Managers
 var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: await shield.RunAsync(...)
@@ -79,9 +79,13 @@ var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: a
 
 toolNameFromAI and valuesFromAI are exactly what the AI sent: the tool name and the values as JSON. Everything else is your application. AgentShield checks the values, runs your rules in the order written, and then runs your function, asks for approval, or denies the request. Rule names are 1 to 64 letters, digits, underscore or hyphen, and a denial or approval request reports the rule name. Add a reason with Rules.Deny("reason") or Rules.NeedsApproval("reason"): the message then reads "Rule name: reason". Do not put secrets in a reason, because the result can reach the AI. A wrong property name does not throw: the tool refuses every request until it is fixed, and shield.Check() lists what is wrong (print it once after setup). Amount is a plain number. AgentShield does not know its currency, so say which one your method uses in the tool description you give the AI.
 
-Settings (DemoMode, RequestStatus, UserAuthorization, ApproverGroup, PayloadProtection, AuditLog, Clock, Options) lock after the first request. Without DemoMode, RequestStatus is required, and so is either ApproverGroup or UserAuthorization.
+Settings (TestMode, RequestStatus, UserAuthorization, ApproverGroup, PayloadProtection, AuditLog, Clock, ApprovalLifetime, ExecutionLeaseMargin, RequireDifferentApprover) are set on AgentShieldOptions. AgentShield validates them and keeps its own copy when it is created, so changing the options object afterwards has no effect. TestMode lets you try a rule before you build the infrastructure around it: AgentShield keeps request state in memory and lets every user use every tool, so you can run rules and see results straight away. State is lost when the program ends, so replace TestMode with RequestStatus and UserAuthorization (or ApproverGroup) before production. Without TestMode, RequestStatus is required, and so is either ApproverGroup or UserAuthorization.
 
-The group name is yours to choose. "Managers" in these examples is only an example. Use whatever name your sign-in system already uses for the people who may approve, for example "Approvers", "Finance" or "Support-Leads". AgentShield only compares the name text exactly (capital letters matter), so the name you set in shield.ApproverGroup must be the same text that you put on the manager's Caller.
+The group name is yours to choose. "Managers" in these examples is only an example. Use whatever name your sign-in system already uses for the people who may approve, for example "Approvers", "Finance" or "Support-Leads". AgentShield only compares the name text exactly (capital letters matter), so the name you set in options.ApproverGroup must be the same text that you put on the manager's Caller.
+
+## Options are fixed at construction
+
+AgentShield copies its options when you create it, and validates them at that point. Changing the options object afterwards has no effect on a component that already exists, and no error or warning is raised. This is deliberate: a setting can never change while an async call is running. To apply a change, create a new AgentShield from the changed options (with dependency injection, change the configuration before the container builds the component). Per-request data is not part of the options and is unaffected.
 
 ## Two ways to write a rule
 
@@ -169,16 +173,16 @@ The values the AI sent are encrypted and are only decrypted when the request is 
 
 ## Audit log
 
-AgentShield tells your own code about every decision it makes: allowed, waiting for approval, approved, rejected, denied and so on. It does not write a log file itself. You write a small class with one method, WriteAsync, and AgentShield calls it each time. What the method does is up to you: write to a file, a database table, or anywhere else.
+AgentShield tells your own code about every decision it makes: allowed, waiting for approval, approved, rejected, denied and so on. It does not write a log file itself. You write a small class with one method, Write, and AgentShield calls it each time. If your destination is truly asynchronous, you can also override WriteAsync. What the method does is up to you: write to a file, a database table, or anywhere else.
 
 Here is a class that adds one line per decision to a file:
 
 ```csharp
-public class FileAuditLog : IAgentAuditLog
+public class FileAuditLog : IAuditLog
 {
     private static readonly object fileLock = new object();
 
-    public Task WriteAsync(AgentAuditEvent decision, CancellationToken cancellationToken)
+    public void Write(AuditEvent decision)
     {
         string line = decision.TimestampUtc + "  " + decision.Type + "  user: " + decision.CallerId + "  function: " + decision.ToolName;
 
@@ -186,8 +190,6 @@ public class FileAuditLog : IAgentAuditLog
         {
             File.AppendAllText("audit.log", line + "\n");
         }
-
-        return Task.CompletedTask;
     }
 }
 ```
@@ -195,7 +197,7 @@ public class FileAuditLog : IAgentAuditLog
 Use it with:
 
 ```csharp
-shield.AuditLog = new FileAuditLog();
+options.AuditLog = new FileAuditLog();
 ```
 
 A line in the file looks like this:
@@ -217,4 +219,4 @@ Good to know:
 ## Error codes
 (ASA010 is a rule answer; ASA011 and ASA012 mean a setup mistake, see shield.Check())
 
-Release version: 1.0.1
+Release version: 1.0.2
