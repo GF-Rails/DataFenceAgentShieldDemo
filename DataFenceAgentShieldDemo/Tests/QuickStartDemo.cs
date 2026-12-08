@@ -3,7 +3,6 @@ using DataFence.AgentShield;
 
 namespace Demo.Tests
 {
-    // YOUR CODE: the method you already have. The AI will ask to use it.
     public class YourRefundCode
     {
         public int Calls;
@@ -16,41 +15,48 @@ namespace Demo.Tests
         }
     }
 
-    // The values the AI sends for a refund: an order id and an amount.
     public record Refund(string OrderId, decimal Amount);
 
     public static class QuickStartDemo
     {
+        // This demo is the quick start. It shows how to give AgentShield your refund method, add a
+        // rule that a refund over 100 needs a person to approve, and then send it what the AI asks
+        // for, so a small refund runs and a large one waits.
         public static void StartDemo()
         {
-            // TestMode lets you try the rules before building the infrastructure. Do not use TestMode in production.
             var myCode = new YourRefundCode();
             var options = new AgentShieldOptions();
             options.TestMode = true;
             var shield = new AgentShield(options);
             var user = Caller.Create("user-1001");
-
-            // STEP 1. Tell AgentShield about your method.
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
-
-            // STEP 2. Add a rule: a refund over 100 needs a person to approve it.
             tool.If("Amount > 100", Rules.NeedsApproval);
-
-            // STEP 3. The AI asks for a tool by name and sends its values as text. Give both to AgentShield.
-            // What the AI sent. This is text from the AI, not something you wrote.
             var aiTool = "IssueRefund";
-            var aiValues = "{\"orderId\":\"ORD-48213\",\"amount\":25}";
 
-            Console.WriteLine("1. The AI asks for a refund of 25.");
-            var small = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("Result: " + small.Status + "\n");
+            Console.WriteLine("1. (approved) The AI asks for a refund of 25, so it runs.");
+            // API: Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // The AI asks for a refund of 25, below the rule's limit of 100.
+            // It runs because the rule only asks for approval when the amount is over 100.
 
-            Console.WriteLine("2. The AI asks for a refund of 5000.");
-            aiValues = "{\"orderId\":\"ORD-48213\",\"amount\":5000}";
-            var big = shield.Run(user, aiTool, aiValues);
-            Console.WriteLine("Result: " + big.Status + " (no refund was issued)\n");
+            var aiValues1 = "{\"orderId\":\"ORD-48213\",\"amount\":25}";
 
-            Console.WriteLine($"Your refund method ran {myCode.Calls} time(s).\n");
+            var result1 = shield.Run(user, aiTool, aiValues1);
+            Console.WriteLine("   Status: " + result1.Status);
+            Console.WriteLine("   Output: " + result1.ReplayableOutput);
+            Console.WriteLine();
+
+            Console.WriteLine("2. (blocked) The AI asks for a refund of 5000. It waits for a person to approve.");
+            // API: Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // The AI asks for a refund of 5000, over the rule's limit of 100.
+            // It is blocked from running until a person approves, so no refund is issued.
+
+            var aiValues2 = "{\"orderId\":\"ORD-48213\",\"amount\":5000}";
+
+            var result2 = shield.Run(user, aiTool, aiValues2);
+            Console.WriteLine("   Status: " + result2.Status);
+            Console.WriteLine("   ErrorCode: " + result2.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result2.SafeMessage);
+            Console.WriteLine();
         }
     }
 }

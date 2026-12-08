@@ -5,70 +5,113 @@ namespace Demo.Tests
 {
     public static class ApprovalExpiryDemo
     {
+        // This demo shows that a waiting request must be decided within the approval lifetime, here
+        // 1 hour on a clock the demo controls. It shows approvals that come in time, approvals that
+        // come too late, and an approval by someone who is not a manager.
         public static void StartDemo()
         {
-            // TestMode lets you try the rules before building the infrastructure. Do not use TestMode in production.
             var myCode = new YourRefundCode();
-            var clock = new DemoClock();   // a clock we control, so the demo does not have to wait
-
+            var clock = new DemoClock();
             var options = new AgentShieldOptions();
             options.TestMode = true;
             options.Clock = clock;
-            options.ApproverGroup = "Managers";   // only people in the Managers group may approve
-
-            // A waiting request is refused if nobody decides within 1 hour.
+            options.ApproverGroup = "Managers";
             options.ApprovalLifetime = TimeSpan.FromHours(1);
             var shield = new AgentShield(options);
-
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
             tool.If("Amount > 100", Rules.NeedsApproval, "TooBig");
-
             var alice = Caller.Create("alice");
-            var manager = Caller.Create("maria", "Managers");   // sign-in says maria is in Managers
-
-            // What the AI sent. This is text from the AI, not something you wrote.
             var aiTool = "IssueRefund";
 
             Console.WriteLine("1. (approved) A refund of 400 waits. The manager approves after 30 minutes.");
+            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // A refund of 400 waits, the demo clock moves on 30 minutes, then Maria approves it.
+            // It is approved because 30 minutes is inside the 1 hour approval lifetime.
+
+            var manager1 = Caller.Create("maria", "Managers");
             var aiValues1 = "{\"orderId\":\"ORD-48213\",\"amount\":400}";
             var request1 = shield.Run(alice, aiTool, aiValues1);
-            // The demo clock moves forward, so the demo does not have to wait.
+
             clock.Advance(TimeSpan.FromMinutes(30));
-            var after30Minutes = shield.Approve(manager, request1.ApprovalId!);
-            Console.WriteLine("Result: " + after30Minutes.Status + " (in time, so the money was sent)\n");
+            var result1 = shield.Approve(manager1, request1.ApprovalId!);
+            Console.WriteLine("   Status: " + result1.Status);
+            Console.WriteLine("   Output: " + result1.ReplayableOutput);
+            Console.WriteLine();
 
             Console.WriteLine("2. (approved) Another refund of 400 waits. The manager approves after 59 minutes.");
+            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // A refund of 400 waits, the demo clock moves on 59 minutes, then Maria approves it.
+            // It is approved because 59 minutes is just inside the 1 hour approval lifetime.
+
+            var manager2 = Caller.Create("maria", "Managers");
             var aiValues2 = "{\"orderId\":\"ORD-48214\",\"amount\":400}";
             var request2 = shield.Run(alice, aiTool, aiValues2);
-            clock.Advance(TimeSpan.FromMinutes(59));
-            var after59Minutes = shield.Approve(manager, request2.ApprovalId!);
-            Console.WriteLine("Result: " + after59Minutes.Status + " (just in time, so the money was sent)\n");
 
-            Console.WriteLine("3. (approved) A new refund of 400 waits. The manager approves it at once, even though the demo clock has moved on. Every request has its own hour.");
+            clock.Advance(TimeSpan.FromMinutes(59));
+            var result2 = shield.Approve(manager2, request2.ApprovalId!);
+            Console.WriteLine("   Status: " + result2.Status);
+            Console.WriteLine("   Output: " + result2.ReplayableOutput);
+            Console.WriteLine();
+
+            Console.WriteLine("3. (approved) A new refund of 400 waits. The manager approves it at once.");
+            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // A new refund of 400 waits and Maria approves it straight away.
+            // It is approved because the request was only just made, so its hour has not run out.
+
+            var manager3 = Caller.Create("maria", "Managers");
             var aiValues3 = "{\"orderId\":\"ORD-48215\",\"amount\":400}";
             var request3 = shield.Run(alice, aiTool, aiValues3);
-            var inTime = shield.Approve(manager, request3.ApprovalId!);
-            Console.WriteLine("Result: " + inTime.Status + " (every request has its own hour, so the money was sent)\n");
+
+            var result3 = shield.Approve(manager3, request3.ApprovalId!);
+            Console.WriteLine("   Status: " + result3.Status);
+            Console.WriteLine("   Output: " + result3.ReplayableOutput);
+            Console.WriteLine();
 
             Console.WriteLine("4. (blocked) A refund of 400 waits. The manager approves after 61 minutes.");
+            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // A refund of 400 waits, the demo clock moves on 61 minutes, and Maria tries to approve
+            // It is blocked because 61 minutes is past the 1 hour approval lifetime.
+
+            var manager4 = Caller.Create("maria", "Managers");
             var aiValues4 = "{\"orderId\":\"ORD-48216\",\"amount\":400}";
             var request4 = shield.Run(alice, aiTool, aiValues4);
+
             clock.Advance(TimeSpan.FromMinutes(61));
-            var after61Minutes = shield.Approve(manager, request4.ApprovalId!);
-            Console.WriteLine("Result: " + after61Minutes.Status + " (one minute too late, so no money was sent)\n");
+            var result4 = shield.Approve(manager4, request4.ApprovalId!);
+            Console.WriteLine("   Status: " + result4.Status);
+            Console.WriteLine("   ErrorCode: " + result4.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result4.SafeMessage);
+            Console.WriteLine();
 
             Console.WriteLine("5. (blocked) A refund of 400 waits. The manager approves after 2 hours.");
+            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // A refund of 400 waits, the demo clock moves on 2 hours, then Maria tries to approve.
+            // It is blocked because 2 hours is past the 1 hour approval lifetime.
+
+            var manager5 = Caller.Create("maria", "Managers");
             var aiValues5 = "{\"orderId\":\"ORD-48217\",\"amount\":400}";
             var request5 = shield.Run(alice, aiTool, aiValues5);
+
             clock.Advance(TimeSpan.FromHours(2));
-            var after2Hours = shield.Approve(manager, request5.ApprovalId!);
-            Console.WriteLine("Result: " + after2Hours.Status + " (too late, so no money was sent)\n");
+            var result5 = shield.Approve(manager5, request5.ApprovalId!);
+            Console.WriteLine("   Status: " + result5.Status);
+            Console.WriteLine("   ErrorCode: " + result5.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result5.SafeMessage);
+            Console.WriteLine();
 
             Console.WriteLine("6. (blocked) Alice tries to approve a new refund of 400 before the manager does.");
+            // API: Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // A new refund of 400 waits and Alice, who is not in Managers, tries to approve it.
+            // It is blocked because only people in the Managers group may approve.
+
             var aiValues6 = "{\"orderId\":\"ORD-48218\",\"amount\":400}";
             var request6 = shield.Run(alice, aiTool, aiValues6);
-            var notManager = shield.Approve(alice, request6.ApprovalId!);
-            Console.WriteLine("Result: " + notManager.Status + " " + notManager.SafeMessage + " (time is fine, but she is not a manager)\n");
+
+            var result6 = shield.Approve(alice, request6.ApprovalId!);
+            Console.WriteLine("   Status: " + result6.Status);
+            Console.WriteLine("   ErrorCode: " + result6.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result6.SafeMessage);
+            Console.WriteLine();
         }
     }
 }
