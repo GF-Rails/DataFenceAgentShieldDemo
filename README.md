@@ -6,6 +6,27 @@ It complements DataFence.Guardrails and is independent of it.
 
 Demo, protected DLLs and docs: https://github.com/GF-Rails/DataFenceAgentShieldDemo (this repository does not contain the source code).
 
+## Users and the tamper-evident audit log
+
+AgentShield does not store or register users. Your application signs the user in, and you pass the result to AgentShield. If you already have a ClaimsPrincipal (for example `HttpContext.User` in ASP.NET Core), pass it to `Caller.FromPrincipal`:
+
+```csharp
+var caller = Caller.FromPrincipal(HttpContext.User);
+var result = shield.Run(caller, "IssueRefund", json);
+```
+
+`Caller.FromPrincipal` takes the user id from the name identifier claim (or the name), the tenant from the `TenantId` claim, and the groups from the role claims. An anonymous principal gives an invalid caller, and the request is refused. `Caller.Create` and `Caller.CreateForTenant` still work as before.
+
+Audit events carry the caller id as a lowercase hexadecimal hash by default, never the id itself. Set `AuditCallerIdKey` on `AgentShieldOptions` to use a keyed hash (HMAC-SHA256) that cannot be matched without the key, or set `AuditCallerIdMode` to `Raw` to write the id as it is. Every event carries the component name `AgentShield` and a correlation id, which is the action id, so all events of one action can be found together. The stored request keeps the real caller id.
+
+`TamperEvidentFileAuditLog` is an optional `IAuditLog` that writes every event to a file as a hash chain, optionally encrypted with a 32-byte key that you supply:
+
+```csharp
+options.AuditLog = new TamperEvidentFileAuditLog("audit.log");
+bool intact = TamperEvidentFileAuditLog.Verify("audit.log");
+```
+
+`Verify` returns `true` when the whole chain is intact and `false` when a line was edited or deleted, the file is missing or damaged, or the key is wrong. It is tamper-evident, not immutable or tamper-proof, and it reduces risk.
 ## Before and after
 
 Before: the rules for an AI-requested function are scattered through your code.
@@ -79,7 +100,7 @@ var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: a
 
 toolNameFromAI and valuesFromAI are exactly what the AI sent: the tool name and the values as JSON. Everything else is your application. AgentShield checks the values, runs your rules in the order written, and then runs your function, asks for approval, or denies the request. Rule names are 1 to 64 letters, digits, underscore or hyphen, and a denial or approval request reports the rule name. Add a reason with Rules.Deny("reason") or Rules.NeedsApproval("reason"): the message then reads "Rule name: reason". Do not put secrets in a reason, because the result can reach the AI. A wrong property name does not throw: the tool refuses every request until it is fixed, and shield.Check() lists what is wrong (print it once after setup). Amount is a plain number. AgentShield does not know its currency, so say which one your method uses in the tool description you give the AI.
 
-Settings (TestMode, RequestStatus, UserAuthorization, ApproverGroup, PayloadProtection, AuditLog, Clock, ApprovalLifetime, ExecutionLeaseMargin, RequireDifferentApprover) are set on AgentShieldOptions. AgentShield validates them and keeps its own copy when it is created, so changing the options object afterwards has no effect. TestMode lets you try a rule before you build the infrastructure around it: AgentShield keeps request state in memory and lets every user use every tool, so you can run rules and see results straight away. State is lost when the program ends, so replace TestMode with RequestStatus and UserAuthorization (or ApproverGroup) before production. Without TestMode, RequestStatus is required, and so is either ApproverGroup or UserAuthorization.
+Settings (TestMode, RequestStatus, UserAuthorization, ApproverGroup, PayloadProtection, AuditLog, Clock, ApprovalLifetime, ExecutionLeaseMargin, RequireDifferentApprover, AuditCallerIdMode, AuditCallerIdKey) are set on AgentShieldOptions. AgentShield validates them and keeps its own copy when it is created, so changing the options object afterwards has no effect. TestMode lets you try a rule before you build the infrastructure around it: AgentShield keeps request state in memory and lets every user use every tool, so you can run rules and see results straight away. State is lost when the program ends, so replace TestMode with RequestStatus and UserAuthorization (or ApproverGroup) before production. Without TestMode, RequestStatus is required, and so is either ApproverGroup or UserAuthorization.
 
 The group name is yours to choose. "Managers" in these examples is only an example. Use whatever name your sign-in system already uses for the people who may approve, for example "Approvers", "Finance" or "Support-Leads". AgentShield only compares the name text exactly (capital letters matter), so the name you set in options.ApproverGroup must be the same text that you put on the manager's Caller.
 
@@ -219,4 +240,4 @@ Good to know:
 ## Error codes
 (ASA010 is a rule answer; ASA011 and ASA012 mean a setup mistake, see shield.Check())
 
-Release version: 1.0.5
+Release version: 1.0.6

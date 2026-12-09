@@ -1,4 +1,4 @@
-﻿# AgentShield architecture
+# AgentShield architecture
 
 ## Concepts
 - Policy decision: Allow, Deny or RequireApproval.
@@ -32,3 +32,6 @@ DataFenceComponents Copyright (c) 2026 All rights reserved.
 
 SqlServerStore keeps every lifecycle transition in one short transaction, so duplicates are blocked across restarts and servers. A host calls AgentShieldRecovery on a schedule: expired executions become OutcomeUnknown for explicit reconciliation, and old terminal records are purged. Nothing is ever re-executed automatically.
 
+## Users and audit sink
+
+AgentShield holds no user store. The caller comes from the application, either through `Caller.Create` or from a ClaimsPrincipal through `Caller.FromPrincipal`. The optional `TamperEvidentFileAuditLog` is an `IAuditLog` that chains each event to the previous one with SHA-256, optionally encrypting each line. It detects edited or deleted lines. It is tamper-evident, not immutable or tamper-proof.

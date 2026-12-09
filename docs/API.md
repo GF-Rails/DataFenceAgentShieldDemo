@@ -74,7 +74,7 @@ Constructor: AgentShieldEngine(registry, store, authorization, payloadProtector 
 | ApproveAsync | Caller approver, approvalId, cancellationToken | AgentShieldResult | Resolves the action in the approver tenant, authorizes the approver, decodes and verifies the stored payload against the stored fingerprint, rechecks the original caller and policies, atomically consumes the approval and claims execution, then runs the registered handler. Retrying after completion returns the recorded result. |
 | RejectAsync | Caller approver, approvalId, cancellationToken | AgentShieldResult | Authorizes the approver and records the rejection. |
 
-Options (AgentShieldEngineOptions): ApprovalLifetime (24 hours), ExecutionLeaseMargin (1 minute), RequireDifferentApprover (true).
+Options (AgentShieldEngineOptions): ApprovalLifetime (24 hours), ExecutionLeaseMargin (1 minute), RequireDifferentApprover (true), AuditCallerIdMode (Hashed), AuditCallerIdKey (none).
 
 Execution notes: a handler timeout or exception is recorded as OutcomeUnknown, never as Failed, and is never retried. Only a handler that reports Failed produces Failed. If recording the outcome fails, the result is OutcomeUnknown with code ASX004. An audit failure sets AgentShieldResult.Audit to Failed and does not change the execution status. A policy that throws or returns Unknown is a PolicyError, never an Allow. Tools that declare NotSpecified for approval are a PolicyError. Per-tool concurrency is limited by ToolLimits.MaxConcurrency within one engine instance.
 
@@ -129,6 +129,30 @@ public class FileAuditLog : IAuditLog
 ```
 
 
+### Caller.FromPrincipal
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `FromPrincipal` (static) | `ClaimsPrincipal user` | `Caller` | none | Builds a caller from a signed-in user. The user id comes from the name identifier claim (or the name), the tenant from the `TenantId` claim (or the default tenant), and the groups from the role claims. An anonymous or null principal gives an invalid caller. |
+
+### TamperEvidentFileAuditLog
+
+An optional `IAuditLog` that writes events to a file as a hash chain, so that an edited or deleted line can be detected. It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Each line holds a sequence number, the previous hash and its own SHA-256 hash. An optional 32-byte key encrypts every line with AES-GCM.
+
+| Method | Parameters | Return Type | Throws | Description |
+|---|---|---|---|---|
+| `TamperEvidentFileAuditLog` (constructor) | `string filePath`, `byte[]? encryptionKey` | none | `ArgumentException` when the path is blank or the key is not 32 bytes; `InvalidOperationException` when an existing file cannot be read | Opens the file and continues the existing chain. |
+| `Write` | `AuditEvent auditEvent` | `void` | `ArgumentNullException` | Appends one event to the chain. |
+| `Verify` (static) | `string filePath`, `byte[]? encryptionKey` | `bool` | none | Returns `true` when the whole chain is intact. Returns `false` when the file is missing, damaged or edited, or the key is wrong. |
+
+### AuditEvent shared fields
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `Component` | `string` | empty | The DataFence component that wrote the event. |
+| `CorrelationId` | `string` | empty | AgentShield writes the action id, so all events of one action share it. |
+| `Duration` | `TimeSpan` | none | Not set by AgentShield. |
+
 ## Licensing (namespace DataFence.AgentShield)
 
 DataFenceLicense (static):
@@ -138,7 +162,7 @@ DataFenceLicense (static):
 - TryDeactivate(licenseKey, out message): releases this computer so the key can be used on another computer.
 - TryDeactivate(out message): releases this computer without typing the key, using the license stored on this computer. The message names the deactivated key in masked form (last four characters), or says there is no active license to deactivate.
 - Changing keys: When you receive a new key (for example at renewal), the recommended steps are to deactivate the old license (Deactivate needs no key; it uses the license stored on this computer and shows the masked key it released), then activate the new one. If you activate the new key directly, the old key on this computer is replaced automatically; a mistyped new key leaves the old activation unchanged. Deactivate is mainly for moving a license to another computer. If the service cannot release the seat, the local license is still removed and the seat can be released from the console. The Manage License menu shows the active product and masked key (for example "...A1B2").
-- NotLicensedMessage and TrialTag: the standard texts.
+- NotLicensedMessage: the standard text.
 
 When Status is Unlicensed, AgentShieldEngine.ExecuteAsync, ApproveAsync and RejectAsync return AgentShieldStatus.Denied with ErrorCode ASL001 and never run a tool, and AgentShieldRecovery.RunOnceAsync does nothing. The trial lasts 30 days.
 
@@ -175,6 +199,8 @@ Set the properties, then pass the object to the AgentShield constructor: new Age
 | ApprovalLifetime | TimeSpan | 24 hours | How long a pending approval stays valid. Must be greater than zero. |
 | ExecutionLeaseMargin | TimeSpan | 1 minute | Added to the tool timeout to form the lease that detects abandoned executions. Must not be negative. |
 | RequireDifferentApprover | bool | true | The approver must be a different caller than the requester. |
+| AuditCallerIdMode | AuditCallerIdMode | Hashed | How the caller id is written to audit events: Hashed (lowercase hexadecimal SHA-256, or HMAC-SHA256 with the key) or Raw. The stored request keeps the real caller id. |
+| AuditCallerIdKey | string? | none | The optional key for hashed caller ids. Without it a plain SHA-256 hash is used. |
 
 ApproverGroup: only users in this group may approve or reject, for example options.ApproverGroup = "Managers". The name is yours to choose ("Managers" is only an example, you could use "Approvers" or "Finance"). It must be exactly the same text, including capital letters, as the group you put on the Caller. Your application puts the groups on the Caller from its own sign-in: Caller.Create("maria", "Managers"). Anyone else is refused with ASA003. Caller.CreateForTenant(tenantId, userId, groups) is for applications with several tenants.
 
