@@ -107,25 +107,13 @@ SqlServerActionLifecycleStore(connectionString, options) is a durable store. Ens
 
 ## Audit
 
-Implement IAuditLog to write events to your own log. A DataFence Guardrails audit bridge is not available yet because the Guardrails AuditLogger is internal.
-
-Example: an audit log that adds one line per decision to a file. The full explanation and the notes about its limits are in the README, under "Audit log".
+Give `AgentShieldOptions.AuditLog` an `AuditLog` to write every decision to a file, or implement `IAuditLog` to write events to your own destination. The full explanation and the notes about its limits are in the README, under "Audit log".
 
 ```csharp
-public class FileAuditLog : IAuditLog
-{
-    private static readonly object fileLock = new object();
-
-    public void Write(AuditEvent decision)
-    {
-        string line = decision.TimestampUtc + "  " + decision.Type + "  user: " + decision.CallerId + "  function: " + decision.ToolName;
-
-        lock (fileLock)
-        {
-            File.AppendAllText("audit.log", line + "\n");
-        }
-    }
-}
+var log = new AuditLog("agentshield-audit.log", AuditLogMode.Append);
+var options = new AgentShieldOptions();
+options.AuditLog = log;
+var shield = new AgentShield(options);
 ```
 
 
@@ -135,15 +123,44 @@ public class FileAuditLog : IAuditLog
 |---|---|---|---|---|
 | `FromPrincipal` (static) | `ClaimsPrincipal user` | `Caller` | none | Builds a caller from a signed-in user. The user id comes from the name identifier claim (or the name), the tenant from the `TenantId` claim (or the default tenant), and the groups from the role claims. An anonymous or null principal gives an invalid caller. |
 
-### TamperEvidentFileAuditLog
+### AuditLog
 
-An optional `IAuditLog` that writes events to a file as a hash chain, so that an edited or deleted line can be detected. It is tamper-evident, not immutable or tamper-proof, and it reduces risk. Each line holds a sequence number, the previous hash and its own SHA-256 hash. An optional 32-byte key encrypts every line with AES-GCM.
+An `IAuditLog` that writes events to a file, one line per event. You give it a file path, pass it to `AgentShield`, and read the entries back with its own methods. By default it is a plain log. With `tamperEvident: true` each line is chained to the previous one with a SHA-256 hash, so that an edited, deleted or swapped line can be detected with `Verify`. A tamper-evident log is tamper-evident, not immutable or tamper-proof, and it reduces risk. An optional 32-byte key encrypts every line with AES-GCM.
 
 | Method | Parameters | Return Type | Throws | Description |
 |---|---|---|---|---|
-| `TamperEvidentFileAuditLog` (constructor) | `string filePath`, `byte[]? encryptionKey` | none | `ArgumentException` when the path is blank or the key is not 32 bytes; `InvalidOperationException` when an existing file cannot be read | Opens the file and continues the existing chain. |
-| `Write` | `AuditEvent auditEvent` | `void` | `ArgumentNullException` | Appends one event to the chain. |
-| `Verify` (static) | `string filePath`, `byte[]? encryptionKey` | `bool` | none | Returns `true` when the whole chain is intact. Returns `false` when the file is missing, damaged or edited, or the key is wrong. |
+| `AuditLog` (constructor) | `string filePath`, `AuditLogMode mode = AuditLogMode.Append`, `bool tamperEvident = false`, `byte[]? encryptionKey = null` | n/a | `ArgumentException` when the path is empty or the key is not 32 bytes | Creates the log. `mode` defaults to `Append`, `tamperEvident` to `false` and `encryptionKey` to `null`. The file is created when the first event is written. In `Create` mode an existing file is replaced. |
+| `Write` | `string message` | `void` | `ArgumentNullException` | Adds a note of your own to the log. |
+| `Write` | `AuditEvent auditEvent` | `void` | `ArgumentNullException`; `InvalidOperationException` when an existing file cannot be read | Appends one event. `AgentShield` calls this for you. |
+| `Read` | none | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` when the file cannot be read | Returns every entry, oldest first. |
+| `Read` | `AuditEventType type` | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` when the file cannot be read | Returns the entries of one type, oldest first. |
+| `Find` | `string text` | `IReadOnlyList<AuditEntry>` | `ArgumentException` when the text is blank | Returns the entries whose text contains the given text, such as a user, a rule code or a correlation id. The match ignores case. |
+| `Get` | `long number` | `AuditEntry?` | none | Returns the entry with the given number, or `null` when there is none. |
+| `First` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` when the count is negative | Returns the oldest entries, oldest first. |
+| `Last` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` when the count is negative | Returns the newest entries, oldest of them first. |
+| `Count` | none | `int` | none | Returns the number of entries. |
+| `Verify` | none | `bool` | none | Returns `true` when the whole hash chain is intact. Returns `false` when the log is not tamper-evident, or the file is missing, damaged or edited, or the key is wrong. |
+
+| Value of `AuditLogMode` | Description |
+|---|---|
+| `Append` | Adds to an existing file and continues its numbering. This is the default. |
+| `Create` | Starts a new, empty file. An existing file is replaced. |
+
+| Property of `AuditEntry` | Type | Default | Description |
+|---|---|---|---|
+| `Number` | `long` | none | The sequence number of the entry, starting at 1. |
+| `TimeUtc` | `DateTimeOffset` | none | When the event happened. |
+| `Component` | `string` | none | The DataFence component that wrote the event. |
+| `Type` | `string` | none | What happened. |
+| `CallerId` | `string` | none | The signed-in user as written to the log, or `anonymous`. |
+| `CorrelationId` | `string` | none | The same value for every event from one call. |
+| `DurationMs` | `double` | none | The time spent so far in the call, in milliseconds. |
+| `TenantId` | `string` | none | The tenant, or blank. |
+| `RuleIds` | `IReadOnlyList<string>` | none | The rule codes behind the event. |
+| `Details` | `IReadOnlyDictionary<string, string>` | none | Extra named values that only one component has. |
+| `Message` | `string?` | none | Optional plain text about the event. |
+
+`AuditEntry.ToString()` returns the entry as one readable line.
 
 ### AuditEvent shared fields
 

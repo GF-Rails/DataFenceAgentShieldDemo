@@ -19,11 +19,12 @@ var result = shield.Run(caller, "IssueRefund", json);
 
 Audit events carry the caller id as a lowercase hexadecimal hash by default, never the id itself. Set `AuditCallerIdKey` on `AgentShieldOptions` to use a keyed hash (HMAC-SHA256) that cannot be matched without the key, or set `AuditCallerIdMode` to `Raw` to write the id as it is. Every event carries the component name `AgentShield` and a correlation id, which is the action id, so all events of one action can be found together. The stored request keeps the real caller id.
 
-`TamperEvidentFileAuditLog` is an optional `IAuditLog` that writes every event to a file as a hash chain, optionally encrypted with a 32-byte key that you supply:
+`AuditLog` is an optional `IAuditLog` that writes every event to a file. With `tamperEvident: true` it writes a hash chain, and you can optionally encrypt it with a 32-byte key that you supply:
 
 ```csharp
-options.AuditLog = new TamperEvidentFileAuditLog("audit.log");
-bool intact = TamperEvidentFileAuditLog.Verify("audit.log");
+var log = new AuditLog("audit.log", AuditLogMode.Create, tamperEvident: true);
+options.AuditLog = log;
+bool intact = log.Verify();
 ```
 
 `Verify` returns `true` when the whole chain is intact and `false` when a line was edited or deleted, the file is missing or damaged, or the key is wrong. It is tamper-evident, not immutable or tamper-proof, and it reduces risk.
@@ -194,50 +195,37 @@ The values the AI sent are encrypted and are only decrypted when the request is 
 
 ## Audit log
 
-AgentShield tells your own code about every decision it makes: allowed, waiting for approval, approved, rejected, denied and so on. It does not write a log file itself. You write a small class with one method, Write, and AgentShield calls it each time. If your destination is truly asynchronous, you can also override WriteAsync. What the method does is up to you: write to a file, a database table, or anywhere else.
-
-Here is a class that adds one line per decision to a file:
+AgentShield tells your audit log about every decision it makes: allowed, waiting for approval, approved, rejected, denied and so on. The simplest way to keep these decisions is `AuditLog`, which writes them to a file. You give it a file name, assign it to `options.AuditLog`, and read the entries back with its own methods.
 
 ```csharp
-public class FileAuditLog : IAuditLog
-{
-    private static readonly object fileLock = new object();
-
-    public void Write(AuditEvent decision)
-    {
-        string line = decision.TimestampUtc + "  " + decision.Type + "  user: " + decision.CallerId + "  function: " + decision.ToolName;
-
-        lock (fileLock)
-        {
-            File.AppendAllText("audit.log", line + "\n");
-        }
-    }
-}
+var log = new AuditLog("agentshield-audit.log", AuditLogMode.Append);
+var options = new AgentShieldOptions();
+options.AuditLog = log;
+var shield = new AgentShield(options);
 ```
 
-Use it with:
+After some requests have run, read the log back:
 
 ```csharp
-options.AuditLog = new FileAuditLog();
+foreach (var entry in log.Read())
+	Console.WriteLine(entry.Number + " " + entry.Type + " " + entry.CallerId);
 ```
 
-A line in the file looks like this:
+`AuditLog` can also search and count. `Find("text")` returns the entries that mention a text, `Get(number)` returns one entry, `First(count)` and `Last(count)` return the oldest and the newest entries, and `Count()` returns the number of entries. `Write("note")` adds a note of your own.
 
-```
-1/15/2026 2:30:00 PM +00:00  Denied  user: alice  function: IssueRefund
-```
-
-The decision also has State, ErrorCode and Message, which are filled in when a request is refused. It never contains the values the AI sent, so they cannot end up in your log.
+An entry never contains the values the AI sent, so they cannot end up in your log. A refused request has State, ErrorCode and Message filled in.
 
 Good to know:
 
-- The lock makes decisions take turns, so two writes cannot collide inside one running copy of your application. It does not help if several copies write to the same file.
-- "audit.log" is created in the application's current folder. Use a full path such as C:\Logs\audit.log in a real application.
+- By default the log is a plain file. Create it with `tamperEvident: true` to chain every line to the previous one with a hash, and check it with `Verify()`. This reduces risk; a tamper-evident log is not tamper-proof.
+- Pass a 32-byte `encryptionKey` to encrypt every line.
+- `AuditLogMode.Append` continues an existing file, and `AuditLogMode.Create` starts a new one.
+- Use a full path such as C:\Logs\agentshield-audit.log in a real application. A relative name is created in the application's current folder.
 - The file keeps growing. Someone has to archive or delete old files.
-- Anyone who can open the file can change it. AgentShield does not make tamper-proof logs.
 - If writing fails, for example the disk is full, the request that was being handled is not turned into a failure. The audit write is reported as failed.
+- To send decisions somewhere else, such as a database table, implement `IAuditLog` with one method, `Write`, and assign it to `options.AuditLog`.
 
 ## Error codes
 (ASA010 is a rule answer; ASA011 and ASA012 mean a setup mistake, see shield.Check())
 
-Release version: 1.0.6
+Release version: 1.0.9

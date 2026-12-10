@@ -12,16 +12,6 @@ namespace Demo.Tests
         public void Advance(TimeSpan by) { lock (this) _now += by; }
     }
 
-    /// <summary>An audit destination. AgentShield calls Write (or WriteAsync) for every decision. Events never contain arguments
-    /// or outputs.</summary>
-    internal sealed class ConsoleAuditLog : IAuditLog
-    {
-        public void Write(AuditEvent e)
-        {
-            Console.WriteLine($"[audit] {e.Type,-18} caller={e.CallerId} tool={e.ToolName} state={e.State}" + (e.ErrorCode is null ? "" : $" code={e.ErrorCode}"));
-        }
-    }
-
     /// <summary>
     /// A payload protector that encrypts pending arguments with AES-GCM and binds them to the tenant and action.
     /// The demo key lives in memory only. A real application takes its key from its own key management.
