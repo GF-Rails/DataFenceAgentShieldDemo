@@ -1,4 +1,4 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 
 namespace Demo.Tests
@@ -24,7 +24,6 @@ namespace Demo.Tests
         {
             var refundService = new YourRefundCode();
             var options = new AgentShieldOptions();
-            options.TestMode = true;
             var shield = new AgentShield(options);
             var refundTool = shield.Allow<Refund>(refundService.IssueRefund);
 

@@ -16,7 +16,6 @@ namespace Demo.Tests
             // It is approved because 25 is not over 100, so the refund runs.
 
             var options1 = new AgentShieldOptions();
-            options1.TestMode = true;
             options1.ApproverGroup = "Managers";
             var shield1 = new AgentShield(options1);
             shield1.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -34,7 +33,6 @@ namespace Demo.Tests
             // It is approved because the rule is Amount > 100, and 100 is not over 100.
 
             var options2 = new AgentShieldOptions();
-            options2.TestMode = true;
             options2.ApproverGroup = "Managers";
             var shield2 = new AgentShield(options2);
             shield2.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -52,7 +50,6 @@ namespace Demo.Tests
             // It is approved because Maria is in the Managers group, so she may see them.
 
             var options3 = new AgentShieldOptions();
-            options3.TestMode = true;
             options3.ApproverGroup = "Managers";
             var shield3 = new AgentShield(options3);
             shield3.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -70,7 +67,6 @@ namespace Demo.Tests
             // It is approved because a manager decided, so the refund runs.
 
             var options4 = new AgentShieldOptions();
-            options4.TestMode = true;
             options4.ApproverGroup = "Managers";
             var shield4 = new AgentShield(options4);
             shield4.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -89,7 +85,6 @@ namespace Demo.Tests
             // It is blocked because both are over 100, so both wait for a manager.
 
             var options5 = new AgentShieldOptions();
-            options5.TestMode = true;
             options5.ApproverGroup = "Managers";
             var shield5 = new AgentShield(options5);
             shield5.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -111,7 +106,6 @@ namespace Demo.Tests
             // It is blocked because only people in the Managers group may approve.
 
             var options6 = new AgentShieldOptions();
-            options6.TestMode = true;
             options6.ApproverGroup = "Managers";
             var shield6 = new AgentShield(options6);
             shield6.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -131,7 +125,6 @@ namespace Demo.Tests
             // It is blocked because the manager rejected it, so no money was sent.
 
             var options7 = new AgentShieldOptions();
-            options7.TestMode = true;
             options7.ApproverGroup = "Managers";
             var shield7 = new AgentShield(options7);
             shield7.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
@@ -151,7 +144,6 @@ namespace Demo.Tests
             // It is blocked because only registered tools can run (AST001).
 
             var options8 = new AgentShieldOptions();
-            options8.TestMode = true;
             options8.ApproverGroup = "Managers";
             var shield8 = new AgentShield(options8);
             shield8.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");

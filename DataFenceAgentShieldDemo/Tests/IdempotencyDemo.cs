@@ -12,7 +12,6 @@ namespace Demo.Tests
         {
             var myCode = new YourRefundCode();
             var options = new AgentShieldOptions();
-            options.TestMode = true;
             options.ApproverGroup = "Managers";
             var shield = new AgentShield(options);
             var tool = shield.Allow<Refund>(myCode.IssueRefund);

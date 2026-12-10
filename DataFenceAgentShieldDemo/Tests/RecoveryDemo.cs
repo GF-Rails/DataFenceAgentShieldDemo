@@ -1,4 +1,4 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 
 namespace Demo.Tests
@@ -17,7 +17,7 @@ namespace Demo.Tests
 
             var clock1 = new DemoClock();
             var store1 = new InMemoryActionLifecycleStore(clock1);
-            var options1 = new AgentShieldOptions { TestMode = true, Clock = clock1, RequestStatus = store1 };
+            var options1 = new AgentShieldOptions { Clock = clock1, RequestStatus = store1 };
             var shield1 = new AgentShield(options1);
             shield1.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
 
@@ -32,7 +32,7 @@ namespace Demo.Tests
 
             var clock2 = new DemoClock();
             var store2 = new InMemoryActionLifecycleStore(clock2);
-            var options2 = new AgentShieldOptions { TestMode = true, Clock = clock2, RequestStatus = store2 };
+            var options2 = new AgentShieldOptions { Clock = clock2, RequestStatus = store2 };
             var shield2 = new AgentShield(options2);
             shield2.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
             var alice2 = Caller.Create("alice");
@@ -52,7 +52,7 @@ namespace Demo.Tests
             var ct3 = CancellationToken.None;
             var clock3 = new DemoClock();
             var store3 = new InMemoryActionLifecycleStore(clock3);
-            var options3 = new AgentShieldOptions { TestMode = true, Clock = clock3, RequestStatus = store3 };
+            var options3 = new AgentShieldOptions { Clock = clock3, RequestStatus = store3 };
             var shield3 = new AgentShield(options3);
             shield3.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
             var binding3 = RequestBinding.Create("IssueRefund", 1, ArgumentFingerprint.Compute(new Refund("ORD-48213", 50m)))!;
@@ -73,7 +73,7 @@ namespace Demo.Tests
 
             var clock4 = new DemoClock();
             var store4 = new InMemoryActionLifecycleStore(clock4);
-            var options4 = new AgentShieldOptions { TestMode = true, Clock = clock4, RequestStatus = store4 };
+            var options4 = new AgentShieldOptions { Clock = clock4, RequestStatus = store4 };
             var shield4 = new AgentShield(options4);
             shield4.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
             var alice4 = Caller.Create("alice");
@@ -94,7 +94,7 @@ namespace Demo.Tests
             var ct5 = CancellationToken.None;
             var clock5 = new DemoClock();
             var store5 = new InMemoryActionLifecycleStore(clock5);
-            var options5 = new AgentShieldOptions { TestMode = true, Clock = clock5, RequestStatus = store5 };
+            var options5 = new AgentShieldOptions { Clock = clock5, RequestStatus = store5 };
             var shield5 = new AgentShield(options5);
             shield5.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
             var binding5 = RequestBinding.Create("IssueRefund", 1, ArgumentFingerprint.Compute(new Refund("ORD-48216", 50m)))!;
@@ -116,7 +116,7 @@ namespace Demo.Tests
             var ct6 = CancellationToken.None;
             var clock6 = new DemoClock();
             var store6 = new InMemoryActionLifecycleStore(clock6);
-            var options6 = new AgentShieldOptions { TestMode = true, Clock = clock6, RequestStatus = store6 };
+            var options6 = new AgentShieldOptions { Clock = clock6, RequestStatus = store6 };
             var shield6 = new AgentShield(options6);
             shield6.Allow<Refund>(new YourRefundCode().IssueRefund).If("Amount > 100", Rules.NeedsApproval, "TooBig");
             var alice6 = Caller.Create("alice");

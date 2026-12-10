@@ -1,4 +1,4 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 
 namespace Demo.Tests
@@ -37,7 +37,7 @@ namespace Demo.Tests
     {
         // This demo shows a rule of your own that uses facts from your own data. The rule refuses
         // an order that does not belong to the user and holds an order that is on hold for a
-        // manager. It runs in TestMode and in a configured setup, alone and with another rule.
+        // manager. It runs with the defaults and in a configured setup, alone and with another rule.
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Refund of the user's own order. The rule looks up the owner of order-2001. It is alice, and alice is the user, so your refund method runs.");
@@ -46,7 +46,6 @@ namespace Demo.Tests
             // It is approved because the owner is alice, who is the user.
 
             var options1 = new AgentShieldOptions();
-            options1.TestMode = true;
             var shield1 = new AgentShield(options1);
             var tool1 = shield1.Allow<Refund>(new YourRefundCode().IssueRefund);
             tool1.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
@@ -63,7 +62,6 @@ namespace Demo.Tests
             // It is approved because the owner is bob, who is the user.
 
             var options2 = new AgentShieldOptions();
-            options2.TestMode = true;
             var shield2 = new AgentShield(options2);
             var tool2 = shield2.Allow<Refund>(new YourRefundCode().IssueRefund);
             tool2.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
@@ -80,7 +78,6 @@ namespace Demo.Tests
             // It is approved because this rule only checks the owner and never looks at the amount.
 
             var options3 = new AgentShieldOptions();
-            options3.TestMode = true;
             var shield3 = new AgentShield(options3);
             var tool3 = shield3.Allow<Refund>(new YourRefundCode().IssueRefund);
             tool3.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
@@ -97,7 +94,6 @@ namespace Demo.Tests
             // It is blocked because the rule denies an order that does not belong to the user.
 
             var options4 = new AgentShieldOptions();
-            options4.TestMode = true;
             var shield4 = new AgentShield(options4);
             var tool4 = shield4.Allow<Refund>(new YourRefundCode().IssueRefund);
             tool4.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
@@ -115,7 +111,6 @@ namespace Demo.Tests
             // It is blocked because an unknown order has no owner, so the rule denies it.
 
             var options5 = new AgentShieldOptions();
-            options5.TestMode = true;
             var shield5 = new AgentShield(options5);
             var tool5 = shield5.Allow<Refund>(new YourRefundCode().IssueRefund);
             tool5.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
@@ -133,7 +128,6 @@ namespace Demo.Tests
             // It is blocked because the rule answers NeedsApproval, so a person must decide first.
 
             var options6 = new AgentShieldOptions();
-            options6.TestMode = true;
             var shield6 = new AgentShield(options6);
             var tool6 = shield6.Allow<Refund>(new YourRefundCode().IssueRefund);
             tool6.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
@@ -145,7 +139,7 @@ namespace Demo.Tests
             Console.WriteLine("   SafeMessage: " + result6.SafeMessage);
             Console.WriteLine();
 
-            Console.WriteLine("7. (approved) TestMode off. Alice's order-2003 is on hold, so the rule answers NeedsApproval(). Waiting requests need a store, a protector and an approver group. Maria is a manager and approves, so your refund method runs.");
+            Console.WriteLine("7. (approved) Configured. Alice's order-2003 is on hold, so the rule answers NeedsApproval(). Waiting requests need a store, a protector and an approver group. Maria is a manager and approves, so your refund method runs.");
             // API: Allow, ToolBuilder.Rule, Caller.Create, Run, Approve, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
             // Alice asks for 20 on her order-2003 that is on hold, and Maria approves it.
             // It is approved because Maria is in the Managers group and a person decided.
@@ -164,7 +158,7 @@ namespace Demo.Tests
             Console.WriteLine("   Output: " + result7.ReplayableOutput);
             Console.WriteLine();
 
-            Console.WriteLine("8. (blocked) TestMode off. The same held order, but Maria rejects it, so your refund method never runs.");
+            Console.WriteLine("8. (blocked) Configured. The same held order, but Maria rejects it, so your refund method never runs.");
             // API: Allow, ToolBuilder.Rule, Caller.Create, Run, Reject, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on her order-2003 that is on hold, and Maria rejects it.
             // It is blocked because the manager rejected the request, so the refund never runs.
@@ -184,7 +178,7 @@ namespace Demo.Tests
             Console.WriteLine("   SafeMessage: " + result8.SafeMessage);
             Console.WriteLine();
 
-            Console.WriteLine("9. (blocked) TestMode off. Two rules together: your OwnOrderOnly rule runs first, then Amount > 100 needs approval. Alice's own order passes the first rule, but 5000 waits for a manager.");
+            Console.WriteLine("9. (blocked) Configured. Two rules together: your OwnOrderOnly rule runs first, then Amount > 100 needs approval. Alice's own order passes the first rule, but 5000 waits for a manager.");
             // API: Allow, ToolBuilder.Rule, ToolBuilder.If, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 5000 on her own order-2001, and then on bob's order-2002.
             // It is blocked because the first waits for a manager and the second is denied.
@@ -208,7 +202,7 @@ namespace Demo.Tests
             Console.WriteLine("   Bob's order SafeMessage: " + notOwn9.SafeMessage);
             Console.WriteLine();
 
-            Console.WriteLine("10. (blocked) TestMode off. An order nobody owns is denied by your rule, so nothing is stored and no manager ever sees it.");
+            Console.WriteLine("10. (blocked) Configured. An order nobody owns is denied by your rule, so nothing is stored and no manager ever sees it.");
             // API: Allow, ToolBuilder.Rule, Caller.Create, Run, ListPending, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on order-9999, which nobody owns, and Maria lists waiting requests.
             // It is blocked because the rule denies it, so nothing is stored for a manager to see.

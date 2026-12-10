@@ -16,7 +16,6 @@ namespace Demo.Tests
             // It is approved because a manager decided, so the values are unlocked and it runs.
 
             var options1 = new AgentShieldOptions();
-            options1.TestMode = true;
             options1.PayloadProtection = new EncryptingProtector();
             options1.ApproverGroup = "Managers";
             var shield1 = new AgentShield(options1);
@@ -36,7 +35,6 @@ namespace Demo.Tests
             // It is approved because managers may see them, and the values stay locked.
 
             var options2 = new AgentShieldOptions();
-            options2.TestMode = true;
             options2.PayloadProtection = new EncryptingProtector();
             options2.ApproverGroup = "Managers";
             var shield2 = new AgentShield(options2);
@@ -55,7 +53,6 @@ namespace Demo.Tests
             // It is approved because 20 is not over 100, so nothing is stored.
 
             var options3 = new AgentShieldOptions();
-            options3.TestMode = true;
             options3.PayloadProtection = new EncryptingProtector();
             options3.ApproverGroup = "Managers";
             var shield3 = new AgentShield(options3);
@@ -75,7 +72,6 @@ namespace Demo.Tests
 
             var protector4 = new EncryptingProtector();
             var options4 = new AgentShieldOptions();
-            options4.TestMode = true;
             options4.PayloadProtection = protector4;
             options4.ApproverGroup = "Managers";
             var shield4 = new AgentShield(options4);
@@ -97,7 +93,6 @@ namespace Demo.Tests
 
             var protector5 = new EncryptingProtector();
             var options5 = new AgentShieldOptions();
-            options5.TestMode = true;
             options5.PayloadProtection = protector5;
             options5.ApproverGroup = "Managers";
             var shield5 = new AgentShield(options5);
@@ -113,9 +108,9 @@ namespace Demo.Tests
             Console.WriteLine("   Can the stored data be read as text? " + (System.Text.Encoding.UTF8.GetString(protector5.LastStored!).Contains("SECRET-78") ? "Yes" : "No, it is still locked."));
             Console.WriteLine();
 
-            Console.WriteLine("6. (blocked) No protector and no TestMode. AgentShield will not store waiting values unlocked, so it refuses every request.");
+            Console.WriteLine("6. (blocked) No protector. AgentShield will not store waiting values unlocked, so it refuses every request.");
             // API: Allow, ToolBuilder.If, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
-            // Alice asks for 900 on a shield that has no protector and no TestMode.
+            // Alice asks for 900 on a shield that has no protector.
             // It is blocked because waiting values must never be stored unlocked.
 
             var plainOptions = new AgentShieldOptions();

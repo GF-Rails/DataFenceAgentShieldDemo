@@ -206,9 +206,8 @@ Set the properties, then pass the object to the AgentShield constructor: new Age
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| TestMode | bool | false | Lets you test a rule before you build the infrastructure around it. Keeps request status in memory and lets every user use every tool. State is lost when the program ends. ApproverGroup and PayloadProtection still work with it. Replace it before production. |
-| RequestStatus | IActionLifecycleStore | null | Where the state of every request is kept. Required unless TestMode is on. |
-| UserAuthorization | IAuthorizationHooks | null | Decides who may use which tools and who may approve. Required unless TestMode is on, or ApproverGroup is set. |
+Optional. Defaults to in-memory state, which is lost when the program ends. Set it before production. |
+Optional. Defaults to allowing everyone. Set it to restrict who may use tools and approve. |
 | ApproverGroup | string | null | Only users in this group may approve or reject. |
 | PayloadProtection | IPayloadProtector | null | Protects the saved request while it waits for approval. |
 | AuditLog | IAuditLog | null | Receives one record for every decision. |

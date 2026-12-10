@@ -12,7 +12,6 @@ namespace Demo.Tests
         {
             var myCode = new YourRefundCode();
             var options = new AgentShieldOptions();
-            options.TestMode = true;
             options.ApproverGroup = "Managers";
             var shield = new AgentShield(options);
             var tool = shield.Allow<Refund>(myCode.IssueRefund);
@@ -20,7 +19,7 @@ namespace Demo.Tests
             var aiTool = "IssueRefund";
 
             Console.WriteLine("1. (approved) Maria lists the waiting requests she may decide.");
-            // API: AgentShieldOptions.TestMode, AgentShieldOptions.ApproverGroup, Caller.Create, Run, ListPending, WaitingRequest.ToolName, WaitingRequest.RequestedBy, WaitingRequest.IdempotencyKey
+            // API: AgentShieldOptions.ApproverGroup, Caller.Create, Run, ListPending, WaitingRequest.ToolName, WaitingRequest.RequestedBy, WaitingRequest.IdempotencyKey
             // A refund of 500 waits for approval, then Maria, a manager, lists what she may decide.
             // It is approved because Maria is a manager, and the AI's values stay encrypted.
 

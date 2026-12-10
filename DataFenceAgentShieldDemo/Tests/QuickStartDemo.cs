@@ -26,7 +26,6 @@ namespace Demo.Tests
         {
             var myCode = new YourRefundCode();
             var options = new AgentShieldOptions();
-            options.TestMode = true;
             var shield = new AgentShield(options);
             var user = Caller.Create("user-1001");
             var tool = shield.Allow<Refund>(myCode.IssueRefund);

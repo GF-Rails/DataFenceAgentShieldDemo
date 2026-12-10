@@ -1,4 +1,4 @@
-// DataFenceComponents Copyright (c) 2026 All rights reserved.
+﻿// DataFenceComponents Copyright (c) 2026 All rights reserved.
 using DataFence.AgentShield;
 
 namespace Demo.Tests
@@ -13,7 +13,6 @@ namespace Demo.Tests
             var myCode = new YourRefundCode();
             var clock = new DemoClock();
             var options = new AgentShieldOptions();
-            options.TestMode = true;
             options.Clock = clock;
             options.ApproverGroup = "Managers";
             options.ApprovalLifetime = TimeSpan.FromHours(1);
