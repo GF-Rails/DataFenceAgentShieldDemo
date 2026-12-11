@@ -93,6 +93,11 @@ InMemoryActionLifecycleStore(TimeProvider clock = null) implements IActionLifecy
 
 SqlServerActionLifecycleStore(connectionString, options) is a durable store. EnsureSchemaAsync creates the table. Expiry and leases use the SQL Server clock.
 
+| SqlServerStoreOptions | Type | Default | Description |
+|---|---|---|---|
+| TableName | string | AgentShieldActions | The table name. Letters, digits and underscore only. |
+| CommandTimeout | TimeSpan | 30 seconds | How long one database command may run before it is stopped. |
+
 
 ## DependencyInjection adapter
 
