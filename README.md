@@ -27,7 +27,7 @@ options.AuditLog = log;
 bool intact = log.Verify();
 ```
 
-`Verify` returns `true` when the whole chain is intact and `false` when a line was edited or deleted, the file is missing or damaged, or the key is wrong. It is tamper-evident, not immutable or tamper-proof, and it reduces risk.
+`Verify` checks that the lines present form an intact chain. It returns `false` for a missing or unreadable file, a wrong key, or a broken chain. It cannot detect removal of the final entries, replacement with an empty file, or wholesale replacement with a newly constructed chain without an independently protected checkpoint. It is tamper-evident, not immutable or tamper-proof, and it reduces risk.
 ## Before and after
 
 Before: the rules for an AI-requested function are scattered through your code.
@@ -50,10 +50,12 @@ refund.If("OrderId starts with blocked-", Rules.Deny, "BlockedOrder");
 var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: await shield.RunAsync(...)
 ```
 
-You also get checks on the values the AI sends, human approval, protection against running the same request twice, and an audit record of every decision.
+You also get checks on the values the AI sends, human approval, protection against running the same request twice, and optional audit events for recorded lifecycle decisions.
 
 ## Status
 Early development.
+
+The core library targets .NET 8 and .NET 10. Reference `DataFence.AgentShield`; the SQL Server and dependency-injection adapters are separate projects.
 
 ## What it covers
 - Explicit tool registration with a name, a contract version, a typed argument class, limits and policies.
@@ -63,9 +65,9 @@ Early development.
 - A tracked lifecycle that records completed, failed and unknown outcomes.
 
 ## What it does not do
-- It does not promise exactly-once external effects. Use the action id as the destination idempotency key, or reconcile.
+- It does not promise exactly-once external effects. Advanced typed handlers receive the action id in `ToolInvocation<TArgs>` and can use it as the destination idempotency key; otherwise, use your own destination key or reconcile.
 - It does not re-run an action after a lease expires.
-- It does not encrypt pending payloads. You provide the protection.
+- It does not encrypt pending payloads by default. Supply an `IPayloadProtector` for production data.
 
 ## Licensing
 AgentShield runs as a 30-day full-function trial. After the trial, or with an invalid license, the engine denies requests with the code ASL001 and never runs a tool. Activate a license key once per developer computer with DataFenceLicense.TryActivate, or use the Manage License menu in the demo. TryDeactivate(out message) releases the computer without typing the key, so the license can be used elsewhere. DataFenceInfo.Report() returns a text report for support: version, runtime, license status and the version of every AgentShield DLL (About License in the demo menu).
@@ -74,7 +76,7 @@ AgentShield runs as a 30-day full-function trial. After the trial, or with an in
 SqlServerStore provides a durable SQL Server lifecycle store using the database clock. Call EnsureSchemaAsync once to create the table.
 
 ## Demo
-The Demo project is a console menu. The menu follows the order you learn the component, in six parts: start here (quick start); write your rules (argument validation, policies, caller authorization, your own rule from scratch, with the code shown); human approval (approvals, approval expiration); reliability (idempotency, recovery of abandoned executions); security and audit (payload protection, audit); going to production (dependency injection, an optional SQL Server provider). Each item runs several examples with plain-language explanations. Every item except the SQL Server one uses the in-memory store and needs no database. The SQL Server item asks for a test database connection string, or you can press Enter to skip it. License management is in the Manage License menu.
+The Demo project is a console menu with introductory and advanced examples, including rules, approvals, users, auditing, idempotency, payload protection, dependency injection, SQL Server and asynchronous calls. Every item except the SQL Server one uses the in-memory store and needs no database. The SQL Server item asks for a test database connection string, or you can press Enter to skip it. License management is in the Manage License menu.
 
 ## Quick start
 You already have functions the AI may call. Register each one with AgentShield, add your rules, then pass the AI's request to Run (or RunAsync in a web server). Approve and Reject have the same pairs.
@@ -100,7 +102,7 @@ var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: a
 
 toolNameFromAI and valuesFromAI are exactly what the AI sent: the tool name and the values as JSON. Everything else is your application. AgentShield checks the values, runs your rules in the order written, and then runs your function, asks for approval, or denies the request. Rule names are 1 to 64 letters, digits, underscore or hyphen, and a denial or approval request reports the rule name. Add a reason with Rules.Deny("reason") or Rules.NeedsApproval("reason"): the message then reads "Rule name: reason". Do not put secrets in a reason, because the result can reach the AI. A wrong property name does not throw: the tool refuses every request until it is fixed, and shield.Check() lists what is wrong (print it once after setup). Amount is a plain number. AgentShield does not know its currency, so say which one your method uses in the tool description you give the AI.
 
-Settings (RequestStatus, UserAuthorization, ApproverGroup, PayloadProtection, AuditLog, Clock, ApprovalLifetime, ExecutionLeaseMargin, RequireDifferentApprover, AuditCallerIdMode, AuditCallerIdKey) are set on AgentShieldOptions. AgentShield validates them and keeps its own copy when it is created, so changing the options object afterwards has no effect. Every setting is optional. With no settings AgentShield keeps request state in memory and lets every user use every tool and approve, so you can run rules and see results straight away. State is lost when the program ends, so set RequestStatus before production, and UserAuthorization (or ApproverGroup) to restrict who may use tools and approve.
+Settings (RequestStatus, UserAuthorization, ApproverGroup, PayloadProtection, AuditLog, Clock, ApprovalLifetime, ExecutionLeaseMargin, RequireDifferentApprover, AuditCallerIdMode, AuditCallerIdKey) are set on AgentShieldOptions. AgentShield validates them and keeps its own copy when it is created, so changing the options object afterwards has no effect. Every setting is optional. With no settings the facade keeps request state in memory, allows users to use tools and supplies a pass-through payload handler; by default the requester cannot approve their own request. Pending values are not encrypted by that handler. State is lost when the program ends. Before production, configure a suitable RequestStatus, UserAuthorization (and, if needed, ApproverGroup), and an IPayloadProtector appropriate for your data.
 
 The group name is yours to choose. "Managers" in these examples is only an example. Use whatever name your sign-in system already uses for the people who may approve, for example "Approvers", "Finance" or "Support-Leads". AgentShield only compares the name text exactly (capital letters matter), so the name you set in options.ApproverGroup must be the same text that you put on the manager's Caller.
 
@@ -117,7 +119,7 @@ A rule decides whether a request is allowed. To decide, it needs facts. Where th
 When the AI asks for a refund, it sends an order id and an amount. If your rule only needs those two things, write it as one line of text:
 
 ```csharp
-tool.If("Amount > 100", NeedsApproval, "RefundOverLimit");
+tool.If("Amount > 100", Rules.NeedsApproval, "RefundOverLimit");
 ```
 
 Read as: "if the amount is over 100, a person must approve it".
@@ -163,7 +165,7 @@ var result = shield.Run(user, toolNameFromAI, valuesFromAI, "refund-ORD-48213");
 
 What AgentShield does with it:
 
-- **Same key, same values:** this is the same request arriving again. AgentShield does not run your function a second time. It returns the first result.
+- **Same key, same values:** AgentShield returns the recorded state: for example, `InProgress`, `PendingApproval`, or a completed result with its replayable output. It does not execute a second time after execution has been claimed. Some replayed results do not repeat the original message or error code.
 - **Same key, different values:** this is refused (error AST010), because one key must always mean one request.
 - **No key:** AgentShield makes a new one for every call, so every call counts as a new request. Always pass a key when the same request could arrive twice.
 
@@ -171,30 +173,28 @@ A key belongs to one user in one tenant, so two users can use the same key text 
 
 ## When a request needs approval
 
-When a rule says NeedsApproval, AgentShield saves the request, does not run your function, and returns the status PendingApproval. It keeps one record per request in the store you chose (memory, or SQL Server), and that record is also what stops a request being approved twice.
+When a rule says NeedsApproval, the AgentShield facade saves the request, does not run your function, and returns PendingApproval if saving succeeds. It keeps one record per request in the store you chose (memory, or SQL Server), and that record also prevents a request being approved twice. The facade's default payload handler does not encrypt the saved values: configure an `IPayloadProtector` before using sensitive values or a persistent store. The advanced `AgentShieldEngine` instead requires a supplied protector for approval.
 
 AgentShield does not send alerts, and it does not know your orders. Your application tells the manager and shows the order details. For the manager's screen, AgentShield gives you the list of what is waiting:
 
 ```csharp
-var result = shield.Run(user, toolNameFromAI, valuesFromAI, "refund-ORD-48213");   // PendingApproval. Choose the key from your own data, so you know which order it is.
+var result = shield.Run(user, toolNameFromAI, valuesFromAI, "refund-ORD-48213");   // inspect result.Status
 
 var maria = Caller.Create("maria", "Managers");   // from the manager's sign-in
-foreach (var waiting in shield.ListPending(maria))   // only what Maria may decide, oldest first
+var pending = shield.ListPending(maria);   // only what Maria may decide, oldest first
+foreach (var waiting in pending)
     Console.WriteLine(waiting.ToolName + " asked by " + waiting.RequestedBy + ", key " + waiting.IdempotencyKey);
-
-var first = shield.ListPending(maria)[0];
-shield.Approve(maria, first.ApprovalId);   // your function runs now. shield.Reject(...) works the same way.
 ```
 
-Each item has ApprovalId (the ID of that waiting request, which you pass to Approve or Reject), ToolName, RequestedBy, IdempotencyKey, RequestedUtc and ExpiresUtc. If you still hold the result from Run you can pass it instead: shield.Approve(maria, result).
+Each item has ApprovalId (the ID of that waiting request, which you pass to Approve or Reject), ToolName, RequestedBy, IdempotencyKey, RequestedUtc and ExpiresUtc. After Maria selects a request and decides to approve it, pass its id to `shield.Approve(maria, approvalId)` and check the returned status. If you still hold the result from Run, check that its status is PendingApproval before passing it: `shield.Approve(maria, result)`.
 
-The list leaves out requests in other tenants, requests that have expired or were already decided, the manager's own requests, and everything if the caller may not approve. It reads what is already saved and changes nothing.
+The list leaves out requests in other tenants, requests that have expired or were already decided, and requests the caller may not approve. By default it also leaves out the manager's own requests. It reads what is already saved and changes nothing. An empty list can also indicate a problem, so it is not proof that no requests exist.
 
-The values the AI sent are encrypted and are only decrypted when the request is approved, so the list does not show an order id or amount. Build the key from your own data (for example refund-ORD-48213) and show your own order details next to the list.
+The list does not include the values the AI sent. A configured protector determines how those values are protected in the store; the facade's default does not encrypt them. Build the key from your own data (for example refund-ORD-48213) and show your own order details next to the list.
 
 ## Audit log
 
-AgentShield tells your audit log about every decision it makes: allowed, waiting for approval, approved, rejected, denied and so on. The simplest way to keep these decisions is `AuditLog`, which writes them to a file. You give it a file name, assign it to `options.AuditLog`, and read the entries back with its own methods.
+When an audit destination is configured, AgentShield emits events for supported lifecycle transitions, including pending approval, denial, approval, rejection, expiry and execution outcomes. Some requests return before a lifecycle event is written, including invalid input and unregistered tools; do not treat this as a complete record of every request. `AuditLog` writes events to a file. You give it a file name, assign it to `options.AuditLog`, and read the entries back with its own methods.
 
 ```csharp
 var log = new AuditLog("agentshield-audit.log", AuditLogMode.Append);
@@ -212,19 +212,19 @@ foreach (var entry in log.Read())
 
 `AuditLog` can also search and count. `Find("text")` returns the entries that mention a text, `Get(number)` returns one entry, `First(count)` and `Last(count)` return the oldest and the newest entries, and `Count()` returns the number of entries. `Write("note")` adds a note of your own.
 
-An entry never contains the values the AI sent, so they cannot end up in your log. A refused request has State, ErrorCode and Message filled in.
+AgentShield does not automatically add the request arguments or output to an audit event. Application-supplied rule reasons, policy messages and notes can still contain sensitive data, so keep them safe. `AuditEvent` has `State` and `ErrorCode` properties, but the file-backed `AuditLog` does not currently include those properties in `AuditEntry`.
 
 Good to know:
 
-- By default the log is a plain file. Create it with `tamperEvident: true` to chain every line to the previous one with a hash, and check it with `Verify()`. This reduces risk; a tamper-evident log is not tamper-proof.
+- By default the log is a plain file. Create it with `tamperEvident: true` to chain every line to the previous one with a hash, and check it with `Verify()`. This reduces risk but cannot detect removal of the final entries or wholesale replacement without an independently protected checkpoint.
 - Pass a 32-byte `encryptionKey` to encrypt every line.
 - `AuditLogMode.Append` continues an existing file, and `AuditLogMode.Create` starts a new one.
 - Use a full path such as C:\Logs\agentshield-audit.log in a real application. A relative name is created in the application's current folder.
 - The file keeps growing. Someone has to archive or delete old files.
-- If writing fails, for example the disk is full, the request that was being handled is not turned into a failure. The audit write is reported as failed.
+- If writing fails, for example the disk is full, the execution decision is not turned into a failure. When an audit outcome is returned with the corresponding result, `AgentShieldResult.Audit` reports the failure; not every audit attempt is reflected in the final result.
 - To send decisions somewhere else, such as a database table, implement `IAuditLog` with one method, `Write`, and assign it to `options.AuditLog`.
 
 ## Error codes
 (ASA010 is a rule answer; ASA011 and ASA012 mean a setup mistake, see shield.Check())
 
-Release version: 1.1.3
+Release version: 1.1.4

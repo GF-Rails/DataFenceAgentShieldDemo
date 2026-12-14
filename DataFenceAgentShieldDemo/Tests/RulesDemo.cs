@@ -13,7 +13,7 @@ namespace Demo.Tests
             var user = Caller.Create("user-1001");
 
             Console.WriteLine("1. (approved) Defaults. No rule. The AI asks for a refund of 25, so it runs.");
-            // API: Tool, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Tool, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 25 and no rule is added.
             // It runs because nothing in the setup asks for approval or refuses it.
 
@@ -23,11 +23,15 @@ namespace Demo.Tests
 
             var result1 = shield1.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":25}");
             Console.WriteLine("   Status: " + result1.Status);
+            Console.WriteLine("   ActionId: " + result1.ActionId);
+            Console.WriteLine("   ApprovalId: " + result1.ApprovalId);
             Console.WriteLine("   Output: " + result1.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result1.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result1.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Defaults. Rule: a refund over 100 needs a person to approve. The refund is 50.");
-            // API: Tool, If, Rules.NeedsApproval, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 50 and a rule asks for approval over 100.
             // It runs because 50 is not over 100.
 
@@ -38,11 +42,15 @@ namespace Demo.Tests
 
             var result2 = shield2.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":50}");
             Console.WriteLine("   Status: " + result2.Status);
+            Console.WriteLine("   ActionId: " + result2.ActionId);
+            Console.WriteLine("   ApprovalId: " + result2.ApprovalId);
             Console.WriteLine("   Output: " + result2.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result2.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result2.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Defaults. Rule: refuse any order id containing TEST. The order is ORD-1.");
-            // API: Tool, If, Rules.Deny, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on order ORD-1 and a rule refuses order ids containing TEST.
             // It runs because ORD-1 does not contain TEST.
 
@@ -53,11 +61,15 @@ namespace Demo.Tests
 
             var result3 = shield3.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":25}");
             Console.WriteLine("   Status: " + result3.Status);
+            Console.WriteLine("   ActionId: " + result3.ActionId);
+            Console.WriteLine("   ApprovalId: " + result3.ApprovalId);
             Console.WriteLine("   Output: " + result3.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result3.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result3.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Configured. Rule: a refund over 100 needs a person to approve. The refund is 50.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Tool, If, Rules.NeedsApproval, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 50 in a configured setup, with a rule that asks for approval over 100.
             // It runs because 50 is not over 100.
 
@@ -71,11 +83,15 @@ namespace Demo.Tests
 
             var result4 = shield4.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":50}");
             Console.WriteLine("   Status: " + result4.Status);
+            Console.WriteLine("   ActionId: " + result4.ActionId);
+            Console.WriteLine("   ApprovalId: " + result4.ApprovalId);
             Console.WriteLine("   Output: " + result4.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result4.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result4.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Configured. Rule: refuse any order id ending with -VOID. The order is ORD-VOID-1.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Tool, If, Rules.Deny, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on ORD-VOID-1. A rule refuses order ids ending with -VOID.
             // It runs because VOID is in the middle of the order id, not at the end.
 
@@ -89,11 +105,15 @@ namespace Demo.Tests
 
             var result5 = shield5.Run(user, "IssueRefund", "{\"orderId\":\"ORD-VOID-1\",\"amount\":25}");
             Console.WriteLine("   Status: " + result5.Status);
+            Console.WriteLine("   ActionId: " + result5.ActionId);
+            Console.WriteLine("   ApprovalId: " + result5.ApprovalId);
             Console.WriteLine("   Output: " + result5.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result5.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result5.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Configured. Rule: a VIP order over 50 needs a person to approve. The refund is 40.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Tool, If, Rules.NeedsApproval, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 40 on VIP-1. A rule needs approval on VIP orders over 50.
             // It runs because only one test is true: the order is VIP but 40 is not over 50.
 
@@ -107,11 +127,15 @@ namespace Demo.Tests
 
             var result6 = shield6.Run(user, "IssueRefund", "{\"orderId\":\"VIP-1\",\"amount\":40}");
             Console.WriteLine("   Status: " + result6.Status);
+            Console.WriteLine("   ActionId: " + result6.ActionId);
+            Console.WriteLine("   ApprovalId: " + result6.ApprovalId);
             Console.WriteLine("   Output: " + result6.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result6.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result6.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) Defaults. Rule: a refund over 100 needs a person to approve. The refund is 5000.");
-            // API: Tool, If, Rules.NeedsApproval, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 5000 and a rule asks for approval over 100.
             // It is blocked from running until a person approves, so it waits.
 
@@ -122,12 +146,15 @@ namespace Demo.Tests
 
             var result7 = shield7.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":5000}");
             Console.WriteLine("   Status: " + result7.Status);
+            Console.WriteLine("   ActionId: " + result7.ActionId);
+            Console.WriteLine("   ApprovalId: " + result7.ApprovalId);
+            Console.WriteLine("   Output: " + result7.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result7.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result7.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Defaults. Rule: refuse any order id containing TEST. The order is ORD-TEST-5.");
-            // API: Tool, If, Rules.Deny, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on ORD-TEST-5 and a rule refuses order ids containing TEST.
             // It is blocked because the order id contains TEST.
 
@@ -138,12 +165,15 @@ namespace Demo.Tests
 
             var result8 = shield8.Run(user, "IssueRefund", "{\"orderId\":\"ORD-TEST-5\",\"amount\":25}");
             Console.WriteLine("   Status: " + result8.Status);
+            Console.WriteLine("   ActionId: " + result8.ActionId);
+            Console.WriteLine("   ApprovalId: " + result8.ApprovalId);
+            Console.WriteLine("   Output: " + result8.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result8.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result8.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("9. (blocked) Defaults. A rule with a typo (Amout instead of Amount).");
-            // API: Tool, If, Rules.NeedsApproval, Check, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Check, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A rule names Amout, a property that does not exist, and Check lists the mistake.
             // It is blocked because the tool refuses its requests until the mistake is fixed.
 
@@ -156,12 +186,15 @@ namespace Demo.Tests
                 Console.WriteLine("   Check found: " + problem);
             var result9 = shield9.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":25}");
             Console.WriteLine("   Status: " + result9.Status);
+            Console.WriteLine("   ActionId: " + result9.ActionId);
+            Console.WriteLine("   ApprovalId: " + result9.ApprovalId);
+            Console.WriteLine("   Output: " + result9.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result9.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result9.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("10. (blocked) Configured. Rule: a refund of 100 or more needs a person to approve. The refund is 100.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Tool, If, Rules.NeedsApproval, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of exactly 100 and a rule asks for approval from 100 up.
             // It is blocked from running until a person approves, because 100 is not under 100.
 
@@ -175,12 +208,15 @@ namespace Demo.Tests
 
             var result10 = shield10.Run(user, "IssueRefund", "{\"orderId\":\"ORD-1\",\"amount\":100}");
             Console.WriteLine("   Status: " + result10.Status);
+            Console.WriteLine("   ActionId: " + result10.ActionId);
+            Console.WriteLine("   ApprovalId: " + result10.ApprovalId);
+            Console.WriteLine("   Output: " + result10.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result10.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result10.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) Configured. Rule: refuse any order id ending with -VOID. The order is ORD-2-VOID.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Tool, If, Rules.Deny, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on ORD-2-VOID. A rule refuses order ids ending with -VOID.
             // It is blocked because the order id ends with -VOID.
 
@@ -194,12 +230,15 @@ namespace Demo.Tests
 
             var result11 = shield11.Run(user, "IssueRefund", "{\"orderId\":\"ORD-2-VOID\",\"amount\":25}");
             Console.WriteLine("   Status: " + result11.Status);
+            Console.WriteLine("   ActionId: " + result11.ActionId);
+            Console.WriteLine("   ApprovalId: " + result11.ApprovalId);
+            Console.WriteLine("   Output: " + result11.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result11.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result11.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("12. (blocked) Configured. Rule: a VIP order over 50 needs a person to approve. The refund is 60 on VIP-2.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Tool, If, Rules.NeedsApproval, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 60 on VIP-2. A rule needs approval on VIP orders over 50.
             // It is blocked from running until a person approves, because both tests are true.
 
@@ -213,6 +252,9 @@ namespace Demo.Tests
 
             var result12 = shield12.Run(user, "IssueRefund", "{\"orderId\":\"VIP-2\",\"amount\":60}");
             Console.WriteLine("   Status: " + result12.Status);
+            Console.WriteLine("   ActionId: " + result12.ActionId);
+            Console.WriteLine("   ApprovalId: " + result12.ApprovalId);
+            Console.WriteLine("   Output: " + result12.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result12.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result12.SafeMessage);
             Console.WriteLine();
@@ -223,7 +265,6 @@ namespace Demo.Tests
     {
         public string IssueRefund(Refund refund)
         {
-            Console.WriteLine("Refund of " + refund.Amount + " issued for order " + refund.OrderId);
             return "Refunded " + refund.Amount;
         }
     }

@@ -23,7 +23,7 @@ namespace Demo.Tests
             var aiTool = "IssueRefund";
 
             Console.WriteLine("1. (approved) A refund of 400 waits. The manager approves after 30 minutes.");
-            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 30 minutes, then Maria approves it.
             // It is approved because 30 minutes is inside the 1 hour approval lifetime.
 
@@ -34,11 +34,14 @@ namespace Demo.Tests
             clock.Advance(TimeSpan.FromMinutes(30));
             var result1 = shield.Approve(manager1, request1.ApprovalId!);
             Console.WriteLine("   Status: " + result1.Status);
-            Console.WriteLine("   Output: " + result1.ReplayableOutput);
+            Console.WriteLine("   ActionId: " + result1.ActionId);
+            Console.WriteLine("   ReplayableOutput: " + result1.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result1.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result1.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Another refund of 400 waits. The manager approves after 59 minutes.");
-            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 59 minutes, then Maria approves it.
             // It is approved because 59 minutes is just inside the 1 hour approval lifetime.
 
@@ -49,11 +52,14 @@ namespace Demo.Tests
             clock.Advance(TimeSpan.FromMinutes(59));
             var result2 = shield.Approve(manager2, request2.ApprovalId!);
             Console.WriteLine("   Status: " + result2.Status);
-            Console.WriteLine("   Output: " + result2.ReplayableOutput);
+            Console.WriteLine("   ActionId: " + result2.ActionId);
+            Console.WriteLine("   ReplayableOutput: " + result2.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result2.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result2.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) A new refund of 400 waits. The manager approves it at once.");
-            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A new refund of 400 waits and Maria approves it straight away.
             // It is approved because the request was only just made, so its hour has not run out.
 
@@ -63,11 +69,14 @@ namespace Demo.Tests
 
             var result3 = shield.Approve(manager3, request3.ApprovalId!);
             Console.WriteLine("   Status: " + result3.Status);
-            Console.WriteLine("   Output: " + result3.ReplayableOutput);
+            Console.WriteLine("   ActionId: " + result3.ActionId);
+            Console.WriteLine("   ReplayableOutput: " + result3.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result3.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result3.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("4. (blocked) A refund of 400 waits. The manager approves after 61 minutes.");
-            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 61 minutes, and Maria tries to approve
             // It is blocked because 61 minutes is past the 1 hour approval lifetime.
 
@@ -78,12 +87,14 @@ namespace Demo.Tests
             clock.Advance(TimeSpan.FromMinutes(61));
             var result4 = shield.Approve(manager4, request4.ApprovalId!);
             Console.WriteLine("   Status: " + result4.Status);
+            Console.WriteLine("   ActionId: " + result4.ActionId);
+            Console.WriteLine("   ReplayableOutput: " + result4.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result4.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result4.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) A refund of 400 waits. The manager approves after 2 hours.");
-            // API: Caller.Create, Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 2 hours, then Maria tries to approve.
             // It is blocked because 2 hours is past the 1 hour approval lifetime.
 
@@ -94,12 +105,14 @@ namespace Demo.Tests
             clock.Advance(TimeSpan.FromHours(2));
             var result5 = shield.Approve(manager5, request5.ApprovalId!);
             Console.WriteLine("   Status: " + result5.Status);
+            Console.WriteLine("   ActionId: " + result5.ActionId);
+            Console.WriteLine("   ReplayableOutput: " + result5.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result5.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result5.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) Alice tries to approve a new refund of 400 before the manager does.");
-            // API: Run, Approve, AgentShieldResult.ApprovalId, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A new refund of 400 waits and Alice, who is not in Managers, tries to approve it.
             // It is blocked because only people in the Managers group may approve.
 
@@ -108,6 +121,8 @@ namespace Demo.Tests
 
             var result6 = shield.Approve(alice, request6.ApprovalId!);
             Console.WriteLine("   Status: " + result6.Status);
+            Console.WriteLine("   ActionId: " + result6.ActionId);
+            Console.WriteLine("   ReplayableOutput: " + result6.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result6.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result6.SafeMessage);
             Console.WriteLine();

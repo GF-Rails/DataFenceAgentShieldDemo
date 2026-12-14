@@ -4,11 +4,11 @@ using DataFence.AgentShield.SqlServer;
 
 namespace Demo.Tests
 {
-    // This demo shows the same scenarios on SQL Server, so records survive a restart.
-    // Approved examples come first: tables, a stored refund, a restart approval and recovery.
-    // Blocked examples come after: a retry, a waiting refund, a changed amount, a non-approver.
     public static class SqlServerDemo
     {
+        // This demo shows the same scenarios on SQL Server, so records survive a restart.
+        // Approved examples come first: tables, a stored refund, a restart approval and recovery.
+        // Blocked examples come after: a retry, a waiting refund, a changed amount, a non-approver.
         public static async Task StartDemo()
         {
             string? connectionString = Environment.GetEnvironmentVariable("AGENTSHIELD_DEMO_SQL");
@@ -40,7 +40,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) A refund of 20 is stored in the database. The same code as the in-memory demos. Only the store changed.");
-            // API: RunAsync, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 and the record is written to SQL Server.
             // It is approved because 20 is not over 100, so the refund runs.
 
@@ -54,11 +54,15 @@ namespace Demo.Tests
 
             var result2 = await shield2.RunAsync(alice2, "IssueRefund", "{\"orderId\":\"ORD-48213\",\"amount\":20}", "sql-server-refund-2");
             Console.WriteLine("   Status: " + result2.Status);
+            Console.WriteLine("   ActionId: " + result2.ActionId);
+            Console.WriteLine("   ApprovalId: " + result2.ApprovalId);
             Console.WriteLine("   Output: " + result2.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result2.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result2.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) A refund of 600 waits, the application restarts, and a manager approves. The restart is pretended with a brand new store and shield, as on another server.");
-            // API: RunAsync, ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShield.ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 600, and Maria approves it through a new store and shield.
             // It is approved because the waiting record is in the database and Maria is a manager.
 
@@ -82,11 +86,15 @@ namespace Demo.Tests
 
             var approved3 = await restartedShield3.ApproveAsync(manager3, pending3.ApprovalId!);
             Console.WriteLine("   Status: " + approved3.Status);
+            Console.WriteLine("   ActionId: " + approved3.ActionId);
+            Console.WriteLine("   ApprovalId: " + approved3.ApprovalId);
             Console.WriteLine("   Output: " + approved3.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + approved3.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + approved3.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Recovery runs against the same tables. The same recovery pass as in the in-memory demo.");
-            // API: RecoverAbandonedAsync
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RecoverAbandonedAsync
             // Recovery looks for refunds left unfinished in the same tables.
             // It is approved because recovery never makes an action executable again.
 
@@ -102,7 +110,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) A retry of a refund of 20 returns the stored result from the database record.");
-            // API: RunAsync, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice sends the same refund of 20 twice with the same key.
             // It is approved because the record replays the first result and the refund runs once.
 
@@ -117,11 +125,15 @@ namespace Demo.Tests
 
             var retry5 = await shield5.RunAsync(alice5, "IssueRefund", "{\"orderId\":\"ORD-48215\",\"amount\":20}", "sql-server-refund-5");
             Console.WriteLine("   Status: " + retry5.Status);
+            Console.WriteLine("   ActionId: " + retry5.ActionId);
+            Console.WriteLine("   ApprovalId: " + retry5.ApprovalId);
             Console.WriteLine("   Output: " + retry5.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + retry5.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + retry5.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) A refund of 700 waits in the database. Nothing runs yet. The encrypted values wait in the table.");
-            // API: RunAsync, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 700, and the rule sends it to a manager.
             // It is blocked because nothing runs until a manager decides.
 
@@ -135,12 +147,15 @@ namespace Demo.Tests
 
             var pending6 = await shield6.RunAsync(alice6, "IssueRefund", "{\"orderId\":\"ORD-48216\",\"amount\":700}", "sql-server-refund-6");
             Console.WriteLine("   Status: " + pending6.Status);
+            Console.WriteLine("   ActionId: " + pending6.ActionId);
+            Console.WriteLine("   ApprovalId: " + pending6.ApprovalId);
+            Console.WriteLine("   Output: " + pending6.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + pending6.ErrorCode);
             Console.WriteLine("   SafeMessage: " + pending6.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) The same key with a different amount (99) does not match the stored record, so it is refused.");
-            // API: RunAsync, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice reuses a key from a refund of 20 for a refund of 99.
             // It is blocked because the key is bound to the first values.
 
@@ -155,12 +170,15 @@ namespace Demo.Tests
 
             var changed7 = await shield7.RunAsync(alice7, "IssueRefund", "{\"orderId\":\"ORD-48217\",\"amount\":99}", "sql-server-refund-7");
             Console.WriteLine("   Status: " + changed7.Status);
+            Console.WriteLine("   ActionId: " + changed7.ActionId);
+            Console.WriteLine("   ApprovalId: " + changed7.ApprovalId);
+            Console.WriteLine("   Output: " + changed7.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + changed7.ErrorCode);
             Console.WriteLine("   SafeMessage: " + changed7.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Alice, who is outside the approver group, cannot approve a refund of 700. The approver group is checked against the stored request.");
-            // API: RunAsync, ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShield.ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 700 and then tries to approve it herself.
             // It is blocked because only people in the Managers group may approve.
 
@@ -175,6 +193,9 @@ namespace Demo.Tests
 
             var notAllowed8 = await shield8.ApproveAsync(alice8, pending8.ApprovalId!);
             Console.WriteLine("   Status: " + notAllowed8.Status);
+            Console.WriteLine("   ActionId: " + notAllowed8.ActionId);
+            Console.WriteLine("   ApprovalId: " + notAllowed8.ApprovalId);
+            Console.WriteLine("   Output: " + notAllowed8.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + notAllowed8.ErrorCode);
             Console.WriteLine("   SafeMessage: " + notAllowed8.SafeMessage);
             Console.WriteLine();

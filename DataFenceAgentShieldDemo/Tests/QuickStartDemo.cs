@@ -10,7 +10,6 @@ namespace Demo.Tests
         public string IssueRefund(Refund refund)
         {
             Calls++;
-            Console.WriteLine("Refund of " + refund.Amount + " issued for order " + refund.OrderId);
             return "Refunded " + refund.Amount;
         }
     }
@@ -33,7 +32,7 @@ namespace Demo.Tests
             var aiTool = "IssueRefund";
 
             Console.WriteLine("1. (approved) The AI asks for a refund of 25, so it runs.");
-            // API: Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 25, below the rule's limit of 100.
             // It runs because the rule only asks for approval when the amount is over 100.
 
@@ -41,11 +40,15 @@ namespace Demo.Tests
 
             var result1 = shield.Run(user, aiTool, aiValues1);
             Console.WriteLine("   Status: " + result1.Status);
-            Console.WriteLine("   Output: " + result1.ReplayableOutput);
+            Console.WriteLine("   ActionId: " + result1.ActionId);
+            Console.WriteLine("   ApprovalId: " + result1.ApprovalId);
+            Console.WriteLine("   ReplayableOutput: " + result1.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result1.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result1.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("2. (blocked) The AI asks for a refund of 5000. It waits for a person to approve.");
-            // API: Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 5000, over the rule's limit of 100.
             // It is blocked from running until a person approves, so no refund is issued.
 
@@ -53,6 +56,9 @@ namespace Demo.Tests
 
             var result2 = shield.Run(user, aiTool, aiValues2);
             Console.WriteLine("   Status: " + result2.Status);
+            Console.WriteLine("   ActionId: " + result2.ActionId);
+            Console.WriteLine("   ApprovalId: " + result2.ApprovalId);
+            Console.WriteLine("   ReplayableOutput: " + result2.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result2.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result2.SafeMessage);
             Console.WriteLine();

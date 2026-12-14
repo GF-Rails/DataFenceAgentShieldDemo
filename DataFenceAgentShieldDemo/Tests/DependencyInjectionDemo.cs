@@ -6,21 +6,22 @@ using Microsoft.Extensions.Hosting;
 
 namespace Demo.Tests
 {
-    // This demo shows AgentShield registered in a .NET dependency injection container.
-    // Approved examples come first: registration, the recovery service, a run and an approval.
-    // Blocked examples come after: an unregistered tool, a waiting refund, a non-approver, bad JSON
     public static class DependencyInjectionDemo
     {
+        // This demo shows AgentShield registered in a .NET dependency injection container.
+        // Approved examples come first: registration, the recovery service, a run and an approval.
+        // Blocked examples come after: an unregistered tool, a waiting refund, a non-approver, bad JSON
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Register your services and AgentShield. Tools are never discovered automatically.");
-            // API: AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, Allow, ToolBuilder.If
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval
             // The application registers its own store, approver group, protector and refund tool.
             // It is approved because only tools you register can run.
 
             var services1 = new ServiceCollection();
             services1.AddSingleton<YourRefundCode>();
             services1.AddSingleton<IActionLifecycleStore, InMemoryActionLifecycleStore>();
+
             services1.AddAgentShield(
                 (provider, options) =>
                 {
@@ -38,7 +39,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Register the background recovery service. It is meant for a hosted application.");
-            // API: AddAgentShieldRecovery, GetServices
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldServiceCollectionExtensions.AddAgentShieldRecovery, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval
             // One line adds a hosted service that runs a recovery pass on a schedule.
             // It is approved because the hosted service is registered, which the count shows.
 
@@ -58,13 +59,14 @@ namespace Demo.Tests
                     var refundTool = shield.Allow<Refund>(refundService.IssueRefund);
                     refundTool.If("Amount > 100", Rules.NeedsApproval, "RefundOverLimit");
                 });
+
             services2.AddAgentShieldRecovery(TimeSpan.FromMinutes(1));
             using var provider2 = services2.BuildServiceProvider();
             Console.WriteLine("   Hosted services registered: " + provider2.GetServices<IHostedService>().Count());
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Ask for AgentShield and run a request for a refund of 30.");
-            // API: GetRequiredService, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 30 through the AgentShield the container created.
             // It is approved because 30 is not over 100, so the refund runs.
 
@@ -85,16 +87,20 @@ namespace Demo.Tests
                     refundTool.If("Amount > 100", Rules.NeedsApproval, "RefundOverLimit");
                 });
             using var provider3 = services3.BuildServiceProvider();
-
             var shield3 = provider3.GetRequiredService<AgentShield>();
             var alice3 = Caller.Create("alice");
+
             var result3 = shield3.Run(alice3, "IssueRefund", "{\"orderId\":\"ORD-48213\",\"amount\":30}", "dependency-injection-refund");
             Console.WriteLine("   Status: " + result3.Status);
+            Console.WriteLine("   ActionId: " + result3.ActionId);
+            Console.WriteLine("   ApprovalId: " + result3.ApprovalId);
             Console.WriteLine("   Output: " + result3.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result3.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result3.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) A manager approves a waiting refund of 600.");
-            // API: Run, Caller.Create, Approve, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 600, which waits, and Maria in Managers approves it.
             // It is approved because the registered store keeps the request and Maria is a manager.
 
@@ -122,11 +128,15 @@ namespace Demo.Tests
 
             var result4 = shield4.Approve(maria, bigRefund);
             Console.WriteLine("   Status: " + result4.Status);
+            Console.WriteLine("   ActionId: " + result4.ActionId);
+            Console.WriteLine("   ApprovalId: " + result4.ApprovalId);
             Console.WriteLine("   Output: " + result4.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result4.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result4.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) A tool that was never registered cannot run.");
-            // API: Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for SendEmail, which was not registered.
             // It is blocked because only registered tools can run.
 
@@ -153,12 +163,15 @@ namespace Demo.Tests
 
             var result5 = shield5.Run(alice5, unregisteredToolFromAI, "{\"orderId\":\"ORD-48213\",\"amount\":30}", "dependency-injection-unregistered-tool");
             Console.WriteLine("   Status: " + result5.Status);
+            Console.WriteLine("   ActionId: " + result5.ActionId);
+            Console.WriteLine("   ApprovalId: " + result5.ApprovalId);
+            Console.WriteLine("   Output: " + result5.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result5.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result5.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) A big refund waits for approval.");
-            // API: Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 700, and the rule from AddAgentShield sends it to a manager.
             // It is blocked because nothing runs until a manager decides.
 
@@ -184,12 +197,15 @@ namespace Demo.Tests
 
             var secondBigRefund = shield6.Run(alice6, "IssueRefund", "{\"orderId\":\"ORD-48215\",\"amount\":700}", "dependency-injection-second-big-refund");
             Console.WriteLine("   Status: " + secondBigRefund.Status);
+            Console.WriteLine("   ActionId: " + secondBigRefund.ActionId);
+            Console.WriteLine("   ApprovalId: " + secondBigRefund.ApprovalId);
+            Console.WriteLine("   Output: " + secondBigRefund.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + secondBigRefund.ErrorCode);
             Console.WriteLine("   SafeMessage: " + secondBigRefund.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) Someone outside the approver group cannot approve.");
-            // API: Approve, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice tries to approve the refund of 700.
             // It is blocked because the approver group set in AddAgentShield is enforced.
 
@@ -216,12 +232,15 @@ namespace Demo.Tests
 
             var result7 = shield7.Approve(alice7, waiting7);
             Console.WriteLine("   Status: " + result7.Status);
+            Console.WriteLine("   ActionId: " + result7.ActionId);
+            Console.WriteLine("   ApprovalId: " + result7.ApprovalId);
+            Console.WriteLine("   Output: " + result7.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result7.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result7.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Text that is not JSON.");
-            // API: Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI sends text that cannot be read as values for the tool.
             // It is blocked because the values are not valid JSON, so the request fails safely.
 
@@ -248,6 +267,9 @@ namespace Demo.Tests
 
             var result8 = shield8.Run(alice8, "IssueRefund", notJsonFromAI, "dependency-injection-not-json");
             Console.WriteLine("   Status: " + result8.Status);
+            Console.WriteLine("   ActionId: " + result8.ActionId);
+            Console.WriteLine("   ApprovalId: " + result8.ApprovalId);
+            Console.WriteLine("   Output: " + result8.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result8.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result8.SafeMessage);
             Console.WriteLine();

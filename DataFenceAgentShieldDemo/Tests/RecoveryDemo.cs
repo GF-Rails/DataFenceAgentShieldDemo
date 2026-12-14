@@ -3,15 +3,15 @@ using DataFence.AgentShield;
 
 namespace Demo.Tests
 {
-    // This demo shows recovery of refunds left unfinished when the program died.
-    // Approved examples come first: nothing unfinished, a normal refund, and an expired lease.
-    // Blocked examples come after: a waiting refund, a lease still running, and a repeated key.
     public static class RecoveryDemo
     {
+        // This demo shows recovery of refunds left unfinished when the program died.
+        // Approved examples come first: nothing unfinished, a normal refund, and an expired lease.
+        // Blocked examples come after: a waiting refund, a lease still running, and a repeated key.
         public static async Task StartDemo()
         {
             Console.WriteLine("1. (approved) Run recovery on a schedule, for example every minute. It looks for refunds left unfinished because the program died. Nothing is unfinished here.");
-            // API: RecoverAbandonedAsync
+            // API: AgentShieldOptions.Clock, AgentShieldOptions.RequestStatus, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RecoverAbandonedAsync
             // Recovery is run with a batch size of 10, and nothing is unfinished.
             // It is approved because there is nothing unfinished, so the report shows no work.
 
@@ -26,7 +26,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) A normal refund of 20 finishes by itself. Recovery has nothing to do with it.");
-            // API: RunAsync, RecoverAbandonedAsync, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShieldOptions.Clock, AgentShieldOptions.RequestStatus, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.RunAsync, AgentShield.RecoverAbandonedAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20, and recovery runs after it finished.
             // It is approved because 20 is not over 100, and recovery finds nothing to do.
 
@@ -40,12 +40,16 @@ namespace Demo.Tests
             var normal2 = await shield2.RunAsync(alice2, "IssueRefund", "{\"orderId\":\"ORD-48214\",\"amount\":20}", "normal-request-2");
             var report2 = await shield2.RecoverAbandonedAsync(10, null, CancellationToken.None);
             Console.WriteLine("   Status: " + normal2.Status);
+            Console.WriteLine("   ActionId: " + normal2.ActionId);
+            Console.WriteLine("   ApprovalId: " + normal2.ApprovalId);
             Console.WriteLine("   Output: " + normal2.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + normal2.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + normal2.SafeMessage);
             Console.WriteLine("   Report: " + report2);
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) The program died in the middle of a refund of 50 (the claim and clock lines pretend that). Five minutes later, recovery runs and marks it OutcomeUnknown. It is never sent again.");
-            // API: RecoverAbandonedAsync
+            // API: AgentShieldOptions.Clock, AgentShieldOptions.RequestStatus, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, RequestBinding.Create, ArgumentFingerprint.Compute, RequestIdentity.Create, IActionLifecycleStore.RegisterAsync, IActionLifecycleStore.ClaimExecutionAsync, AgentShield.RecoverAbandonedAsync, IActionLifecycleStore.GetAsync
             // A refund of 50 is claimed, then five minutes pass and recovery runs.
             // It is approved because the lease expired, so the request is marked OutcomeUnknown.
 
@@ -62,12 +66,13 @@ namespace Demo.Tests
 
             var report3 = await shield3.RecoverAbandonedAsync(10, null, ct3);
             var state3 = (await store3.GetAsync("default", request3.ActionId, ct3)).Record!.State;
+            Console.WriteLine("   ActionId: " + request3.ActionId);
             Console.WriteLine("   Report: " + report3);
             Console.WriteLine("   State: " + state3);
             Console.WriteLine();
 
             Console.WriteLine("4. (blocked) A refund of 500 waits for a manager. It never started, so recovery leaves it alone.");
-            // API: RunAsync, RecoverAbandonedAsync, AgentShieldResult.Status, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.Clock, AgentShieldOptions.RequestStatus, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.RunAsync, AgentShield.RecoverAbandonedAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 500, which waits for a manager, and recovery runs.
             // It is blocked because it is waiting and never started, so recovery skips it.
 
@@ -81,13 +86,16 @@ namespace Demo.Tests
             var waiting4 = await shield4.RunAsync(alice4, "IssueRefund", "{\"orderId\":\"ORD-48215\",\"amount\":500}", "waiting-request-4");
             var report4 = await shield4.RecoverAbandonedAsync(10, null, CancellationToken.None);
             Console.WriteLine("   Status: " + waiting4.Status);
+            Console.WriteLine("   ActionId: " + waiting4.ActionId);
+            Console.WriteLine("   ApprovalId: " + waiting4.ApprovalId);
+            Console.WriteLine("   Output: " + waiting4.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + waiting4.ErrorCode);
             Console.WriteLine("   SafeMessage: " + waiting4.SafeMessage);
             Console.WriteLine("   Report: " + report4);
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) The program died in the middle of a refund of 50 (the claim and clock lines pretend that). Recovery runs only 30 seconds later. The refund may still be running, so recovery leaves it alone.");
-            // API: RecoverAbandonedAsync
+            // API: AgentShieldOptions.Clock, AgentShieldOptions.RequestStatus, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, RequestBinding.Create, ArgumentFingerprint.Compute, RequestIdentity.Create, IActionLifecycleStore.RegisterAsync, IActionLifecycleStore.ClaimExecutionAsync, AgentShield.RecoverAbandonedAsync, IActionLifecycleStore.GetAsync
             // A refund of 50 is claimed, then 30 seconds pass and recovery runs.
             // It is blocked because the lease has not expired, so the refund may still be running.
 
@@ -104,12 +112,13 @@ namespace Demo.Tests
 
             var report5 = await shield5.RecoverAbandonedAsync(10, null, ct5);
             var state5 = (await store5.GetAsync("default", request5.ActionId, ct5)).Record!.State;
+            Console.WriteLine("   ActionId: " + request5.ActionId);
             Console.WriteLine("   Report: " + report5);
             Console.WriteLine("   State: " + state5);
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) The program died in the middle of a refund of 50 (the claim and clock lines pretend that). After recovery the same refund arrives again with the same key. It is not sent a second time.");
-            // API: RecoverAbandonedAsync, RunAsync
+            // API: AgentShieldOptions.Clock, AgentShieldOptions.RequestStatus, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, RequestBinding.Create, ArgumentFingerprint.Compute, RequestIdentity.Create, IActionLifecycleStore.RegisterAsync, IActionLifecycleStore.ClaimExecutionAsync, AgentShield.RecoverAbandonedAsync, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The same key arrives again after recovery marked the request OutcomeUnknown.
             // It is blocked because a repeated key never starts a second refund.
 
@@ -128,6 +137,9 @@ namespace Demo.Tests
 
             var retry6 = await shield6.RunAsync(alice6, "IssueRefund", "{\"orderId\":\"ORD-48218\",\"amount\":50}", "crashed-request-6");
             Console.WriteLine("   Status: " + retry6.Status);
+            Console.WriteLine("   ActionId: " + retry6.ActionId);
+            Console.WriteLine("   ApprovalId: " + retry6.ApprovalId);
+            Console.WriteLine("   Output: " + retry6.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + retry6.ErrorCode);
             Console.WriteLine("   SafeMessage: " + retry6.SafeMessage);
             Console.WriteLine();

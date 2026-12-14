@@ -41,7 +41,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Refund of the user's own order. The rule looks up the owner of order-2001. It is alice, and alice is the user, so your refund method runs.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 on order-2001, and the rule looks up the order owner.
             // It is approved because the owner is alice, who is the user.
 
@@ -53,11 +53,15 @@ namespace Demo.Tests
             var alice1 = Caller.Create("alice");
             var result1 = shield1.Run(alice1, "IssueRefund", "{\"orderId\":\"order-2001\",\"amount\":20}");
             Console.WriteLine("   Status: " + result1.Status);
+            Console.WriteLine("   ActionId: " + result1.ActionId);
+            Console.WriteLine("   ApprovalId: " + result1.ApprovalId);
             Console.WriteLine("   Output: " + result1.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result1.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result1.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Another user refunds their own order. order-2002 belongs to bob. The same rule works for every user, so your refund method runs for bob.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Bob asks for a refund of 20 on order-2002, and the same rule looks up the owner.
             // It is approved because the owner is bob, who is the user.
 
@@ -69,11 +73,15 @@ namespace Demo.Tests
             var bob2 = Caller.Create("bob");
             var result2 = shield2.Run(bob2, "IssueRefund", "{\"orderId\":\"order-2002\",\"amount\":20}");
             Console.WriteLine("   Status: " + result2.Status);
+            Console.WriteLine("   ActionId: " + result2.ActionId);
+            Console.WriteLine("   ApprovalId: " + result2.ApprovalId);
             Console.WriteLine("   Output: " + result2.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result2.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result2.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) The rule only cares about the owner. Your rule says nothing about the amount, so a large refund of the user's own order passes this rule.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 5000 on her own order-2001.
             // It is approved because this rule only checks the owner and never looks at the amount.
 
@@ -85,62 +93,15 @@ namespace Demo.Tests
             var alice3 = Caller.Create("alice");
             var result3 = shield3.Run(alice3, "IssueRefund", "{\"orderId\":\"order-2001\",\"amount\":5000}");
             Console.WriteLine("   Status: " + result3.Status);
+            Console.WriteLine("   ActionId: " + result3.ActionId);
+            Console.WriteLine("   ApprovalId: " + result3.ApprovalId);
             Console.WriteLine("   Output: " + result3.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result3.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result3.SafeMessage);
             Console.WriteLine();
 
-            Console.WriteLine("4. (blocked) Refund of someone else's order. order-2002 belongs to bob. The rule denies the request, so your refund method does not run.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
-            // Alice asks for a refund of 20 on order-2002, which belongs to bob.
-            // It is blocked because the rule denies an order that does not belong to the user.
-
-            var options4 = new AgentShieldOptions();
-            var shield4 = new AgentShield(options4);
-            var tool4 = shield4.Allow<Refund>(new YourRefundCode().IssueRefund);
-            tool4.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
-
-            var alice4 = Caller.Create("alice");
-            var result4 = shield4.Run(alice4, "IssueRefund", "{\"orderId\":\"order-2002\",\"amount\":20}");
-            Console.WriteLine("   Status: " + result4.Status);
-            Console.WriteLine("   ErrorCode: " + result4.ErrorCode);
-            Console.WriteLine("   SafeMessage: " + result4.SafeMessage);
-            Console.WriteLine();
-
-            Console.WriteLine("5. (blocked) Refund of an order nobody owns. An unknown order has no owner, so the rule denies it. A good rule fails safe when it lacks the facts.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
-            // Alice asks for a refund of 20 on order-9999, which the database does not know.
-            // It is blocked because an unknown order has no owner, so the rule denies it.
-
-            var options5 = new AgentShieldOptions();
-            var shield5 = new AgentShield(options5);
-            var tool5 = shield5.Allow<Refund>(new YourRefundCode().IssueRefund);
-            tool5.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
-
-            var alice5 = Caller.Create("alice");
-            var result5 = shield5.Run(alice5, "IssueRefund", "{\"orderId\":\"order-9999\",\"amount\":20}");
-            Console.WriteLine("   Status: " + result5.Status);
-            Console.WriteLine("   ErrorCode: " + result5.ErrorCode);
-            Console.WriteLine("   SafeMessage: " + result5.SafeMessage);
-            Console.WriteLine();
-
-            Console.WriteLine("6. (blocked) Refund of an order that is on hold. order-2003 is alice's, but it is on hold. The rule answers NeedsApproval(), so a person must decide first.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
-            // Alice asks for a refund of 20 on order-2003, which is hers but is on hold.
-            // It is blocked because the rule answers NeedsApproval, so a person must decide first.
-
-            var options6 = new AgentShieldOptions();
-            var shield6 = new AgentShield(options6);
-            var tool6 = shield6.Allow<Refund>(new YourRefundCode().IssueRefund);
-            tool6.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
-
-            var alice6 = Caller.Create("alice");
-            var result6 = shield6.Run(alice6, "IssueRefund", "{\"orderId\":\"order-2003\",\"amount\":20}");
-            Console.WriteLine("   Status: " + result6.Status);
-            Console.WriteLine("   ErrorCode: " + result6.ErrorCode);
-            Console.WriteLine("   SafeMessage: " + result6.SafeMessage);
-            Console.WriteLine();
-
-            Console.WriteLine("7. (approved) Configured. Alice's order-2003 is on hold, so the rule answers NeedsApproval(). Waiting requests need a store, a protector and an approver group. Maria is a manager and approves, so your refund method runs.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, Approve, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput
+            Console.WriteLine("4. (approved) A manager approves a refund for an order on hold.");
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on her order-2003 that is on hold, and Maria approves it.
             // It is approved because Maria is in the Managers group and a person decided.
 
@@ -155,11 +116,75 @@ namespace Demo.Tests
             var waiting7 = shield7.Run(Caller.Create("alice"), "IssueRefund", "{\"orderId\":\"order-2003\",\"amount\":20}", "own-rule-refund-7");
             var result7 = shield7.Approve(Caller.Create("maria", "Managers"), waiting7);
             Console.WriteLine("   Status: " + result7.Status);
+            Console.WriteLine("   ActionId: " + result7.ActionId);
+            Console.WriteLine("   ApprovalId: " + result7.ApprovalId);
             Console.WriteLine("   Output: " + result7.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result7.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result7.SafeMessage);
+            Console.WriteLine();
+
+            Console.WriteLine("5. (blocked) Alice asks to refund an order that belongs to Bob.");
+            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // Alice asks for a refund of 20 on order-2002, which belongs to bob.
+            // It is blocked because the rule denies an order that does not belong to the user.
+
+            var options4 = new AgentShieldOptions();
+            var shield4 = new AgentShield(options4);
+            var tool4 = shield4.Allow<Refund>(new YourRefundCode().IssueRefund);
+            tool4.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
+
+            var alice4 = Caller.Create("alice");
+            var result4 = shield4.Run(alice4, "IssueRefund", "{\"orderId\":\"order-2002\",\"amount\":20}");
+            Console.WriteLine("   Status: " + result4.Status);
+            Console.WriteLine("   ActionId: " + result4.ActionId);
+            Console.WriteLine("   ApprovalId: " + result4.ApprovalId);
+            Console.WriteLine("   Output: " + result4.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result4.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result4.SafeMessage);
+            Console.WriteLine();
+
+            Console.WriteLine("6. (blocked) An unknown order has no owner, so the rule denies the refund.");
+            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // Alice asks for a refund of 20 on order-9999, which the database does not know.
+            // It is blocked because an unknown order has no owner, so the rule denies it.
+
+            var options5 = new AgentShieldOptions();
+            var shield5 = new AgentShield(options5);
+            var tool5 = shield5.Allow<Refund>(new YourRefundCode().IssueRefund);
+            tool5.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
+
+            var alice5 = Caller.Create("alice");
+            var result5 = shield5.Run(alice5, "IssueRefund", "{\"orderId\":\"order-9999\",\"amount\":20}");
+            Console.WriteLine("   Status: " + result5.Status);
+            Console.WriteLine("   ActionId: " + result5.ActionId);
+            Console.WriteLine("   ApprovalId: " + result5.ApprovalId);
+            Console.WriteLine("   Output: " + result5.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result5.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result5.SafeMessage);
+            Console.WriteLine();
+
+            Console.WriteLine("7. (blocked) Alice's order is on hold, so the refund needs approval.");
+            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // Alice asks for a refund of 20 on order-2003, which is hers but is on hold.
+            // It is blocked because the rule answers NeedsApproval, so a person must decide first.
+
+            var options6 = new AgentShieldOptions();
+            var shield6 = new AgentShield(options6);
+            var tool6 = shield6.Allow<Refund>(new YourRefundCode().IssueRefund);
+            tool6.Rule("OwnOrderOnly", new YourOrderDatabase().CheckOrderOwner);
+
+            var alice6 = Caller.Create("alice");
+            var result6 = shield6.Run(alice6, "IssueRefund", "{\"orderId\":\"order-2003\",\"amount\":20}");
+            Console.WriteLine("   Status: " + result6.Status);
+            Console.WriteLine("   ActionId: " + result6.ActionId);
+            Console.WriteLine("   ApprovalId: " + result6.ApprovalId);
+            Console.WriteLine("   Output: " + result6.ReplayableOutput);
+            Console.WriteLine("   ErrorCode: " + result6.ErrorCode);
+            Console.WriteLine("   SafeMessage: " + result6.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Configured. The same held order, but Maria rejects it, so your refund method never runs.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, Reject, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShield.Reject, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on her order-2003 that is on hold, and Maria rejects it.
             // It is blocked because the manager rejected the request, so the refund never runs.
 
@@ -174,12 +199,15 @@ namespace Demo.Tests
             var waiting8 = shield8.Run(Caller.Create("alice"), "IssueRefund", "{\"orderId\":\"order-2003\",\"amount\":20}", "own-rule-refund-8");
             var result8 = shield8.Reject(Caller.Create("maria", "Managers"), waiting8);
             Console.WriteLine("   Status: " + result8.Status);
+            Console.WriteLine("   ActionId: " + result8.ActionId);
+            Console.WriteLine("   ApprovalId: " + result8.ApprovalId);
+            Console.WriteLine("   Output: " + result8.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result8.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result8.SafeMessage);
             Console.WriteLine();
 
             Console.WriteLine("9. (blocked) Configured. Two rules together: your OwnOrderOnly rule runs first, then Amount > 100 needs approval. Alice's own order passes the first rule, but 5000 waits for a manager.");
-            // API: Allow, ToolBuilder.Rule, ToolBuilder.If, Caller.Create, Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 5000 on her own order-2001, and then on bob's order-2002.
             // It is blocked because the first waits for a manager and the second is denied.
 
@@ -195,17 +223,23 @@ namespace Demo.Tests
             var own9 = shield9.Run(Caller.Create("alice"), "IssueRefund", "{\"orderId\":\"order-2001\",\"amount\":5000}", "own-rule-refund-9a");
             var notOwn9 = shield9.Run(Caller.Create("alice"), "IssueRefund", "{\"orderId\":\"order-2002\",\"amount\":5000}", "own-rule-refund-9b");
             Console.WriteLine("   Own order Status: " + own9.Status);
+            Console.WriteLine("   Own order ActionId: " + own9.ActionId);
+            Console.WriteLine("   Own order ApprovalId: " + own9.ApprovalId);
+            Console.WriteLine("   Own order Output: " + own9.ReplayableOutput);
             Console.WriteLine("   Own order ErrorCode: " + own9.ErrorCode);
             Console.WriteLine("   Own order SafeMessage: " + own9.SafeMessage);
             Console.WriteLine("   Bob's order Status: " + notOwn9.Status);
+            Console.WriteLine("   Bob's order ActionId: " + notOwn9.ActionId);
+            Console.WriteLine("   Bob's order ApprovalId: " + notOwn9.ApprovalId);
+            Console.WriteLine("   Bob's order Output: " + notOwn9.ReplayableOutput);
             Console.WriteLine("   Bob's order ErrorCode: " + notOwn9.ErrorCode);
             Console.WriteLine("   Bob's order SafeMessage: " + notOwn9.SafeMessage);
             Console.WriteLine();
 
-            Console.WriteLine("10. (blocked) Configured. An order nobody owns is denied by your rule, so nothing is stored and no manager ever sees it.");
-            // API: Allow, ToolBuilder.Rule, Caller.Create, Run, ListPending, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            Console.WriteLine("10. (blocked) An unknown order is denied and does not appear in the pending list.");
+            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShield.ListPending, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on order-9999, which nobody owns, and Maria lists waiting requests.
-            // It is blocked because the rule denies it, so nothing is stored for a manager to see.
+            // It is blocked because the rule denies it instead of sending it for approval.
 
             var options10 = new AgentShieldOptions();
             options10.RequestStatus = new InMemoryActionLifecycleStore();
@@ -217,6 +251,9 @@ namespace Demo.Tests
 
             var result10 = shield10.Run(Caller.Create("alice"), "IssueRefund", "{\"orderId\":\"order-9999\",\"amount\":20}", "own-rule-refund-10");
             Console.WriteLine("   Status: " + result10.Status);
+            Console.WriteLine("   ActionId: " + result10.ActionId);
+            Console.WriteLine("   ApprovalId: " + result10.ApprovalId);
+            Console.WriteLine("   Output: " + result10.ReplayableOutput);
             Console.WriteLine("   ErrorCode: " + result10.ErrorCode);
             Console.WriteLine("   SafeMessage: " + result10.SafeMessage);
             Console.WriteLine("   Waiting requests: " + shield10.ListPending(Caller.Create("maria", "Managers")).Count);
