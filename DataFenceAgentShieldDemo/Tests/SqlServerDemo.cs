@@ -29,7 +29,7 @@ namespace Demo.Tests
             }
 
             Console.WriteLine("1. (approved) Create the tables. EnsureSchemaAsync creates the AgentShield tables if they do not exist. Run it once at startup.");
-            // API: SqlServerActionLifecycleStore.EnsureSchemaAsync
+            // API: SqlServerActionLifecycleStore, SqlServerActionLifecycleStore.EnsureSchemaAsync
             // The store creates the AgentShield tables in the test database.
             // It is approved because the tables are created only when they do not exist.
 
@@ -40,7 +40,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) A refund of 20 is stored in the database. The same code as the in-memory demos. Only the store changed.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RunAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 and the record is written to SQL Server.
             // It is approved because 20 is not over 100, so the refund runs.
 
@@ -62,7 +62,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) A refund of 600 waits, the application restarts, and a manager approves. The restart is pretended with a brand new store and shield, as on another server.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShield.ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RunAsync, ApproveAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 600, and Maria approves it through a new store and shield.
             // It is approved because the waiting record is in the database and Maria is a manager.
 
@@ -94,7 +94,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Recovery runs against the same tables. The same recovery pass as in the in-memory demo.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RecoverAbandonedAsync
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RecoverAbandonedAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync
             // Recovery looks for refunds left unfinished in the same tables.
             // It is approved because recovery never makes an action executable again.
 
@@ -110,7 +110,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) A retry of a refund of 20 returns the stored result from the database record.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RunAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice sends the same refund of 20 twice with the same key.
             // It is approved because the record replays the first result and the refund runs once.
 
@@ -133,7 +133,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) A refund of 700 waits in the database. Nothing runs yet. The encrypted values wait in the table.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RunAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 700, and the rule sends it to a manager.
             // It is blocked because nothing runs until a manager decides.
 
@@ -155,7 +155,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) The same key with a different amount (99) does not match the stored record, so it is refused.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RunAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice reuses a key from a refund of 20 for a refund of 99.
             // It is blocked because the key is bound to the first values.
 
@@ -178,7 +178,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Alice, who is outside the approver group, cannot approve a refund of 700. The approver group is checked against the stored request.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.RunAsync, AgentShield.ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, SqlServerActionLifecycleStore, AgentShield, Rules, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, RunAsync, ApproveAsync, AgentShieldOptions.RequestStatus, AgentShieldOptions.ApproverGroup, AgentShieldOptions.PayloadProtection, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 700 and then tries to approve it herself.
             // It is blocked because only people in the Managers group may approve.
 

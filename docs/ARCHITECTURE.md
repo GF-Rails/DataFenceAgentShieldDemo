@@ -1,5 +1,17 @@
 # AgentShield architecture
 
+## Components
+
+- `AgentShield` is the simple facade: it validates and copies `AgentShieldOptions`, registers typed tools, and exposes synchronous and asynchronous run, approval, rejection, pending-list and recovery operations.
+- `AgentShieldEngine` is the advanced typed engine. It resolves `ITool<TArgs>` implementations, validates and fingerprints arguments, performs policy and authorization checks, and coordinates lifecycle transitions with an `IActionLifecycleStore`.
+- `IActionLifecycleStore` is the atomic lifecycle boundary. `InMemoryActionLifecycleStore` is for one process; `SqlServerActionLifecycleStore` is the durable adapter; applications may provide other conformant providers.
+- `ToolBuilder<TArgs>` and `Rules` form the fluent tool and policy surface on the facade.
+- `AgentShieldRecovery` is a host-callable recovery pass. `AddAgentShieldRecovery` is the dependency-injection hosted timer adapter.
+- `AuditLog`/`IAuditLog` provide audit output. Pending payload protection is supplied through `IPayloadProtector`; current caller authorization is supplied through `IAuthorizationHooks`.
+- `DependencyInjection` contains service-registration extensions and `ToolRegistry`. It never discovers tools automatically.
+
+The library targets .NET 8 and .NET 10. Core code has no LLM, EF Core, Redis or database-driver dependency. SQL Server is a separate adapter project.
+
 ## Concepts
 - Policy decision: Allow, Deny or RequireApproval.
 - Stored state: Registered, PendingApproval, Executing, Completed, Denied, Rejected, Expired, Failed, OutcomeUnknown. Registered means recorded, not authorized.
@@ -18,7 +30,11 @@
 A timeout or exception does not prove the external effect failed. Such actions are recorded as OutcomeUnknown and are resolved only by explicit reconciliation. AgentShield never re-executes them automatically.
 
 ## Storage providers
-Providers implement IActionLifecycleStore. Each mutation must check state, binding and revision atomically, decide expiry with the provider clock, and be safe for concurrent callers. The StoreConformance project is the test suite a provider must pass.
+Providers implement `IActionLifecycleStore`. `InMemoryActionLifecycleStore` is process-local and uses a supplied `TimeProvider`. `SqlServerActionLifecycleStore` keeps lifecycle transitions in short SQL transactions and uses the SQL Server clock. Each mutation must check state, binding and revision atomically, decide expiry and leases with the provider clock, and be safe for concurrent callers. The `StoreConformance` project is the test suite a provider must pass; the repository's conformance claims apply only to providers that actually execute it.
+
+## Engine boundaries
+
+The facade creates an `AgentShieldEngine` from its copied options and registered tools. The engine registers once per tenant, caller and idempotency key, then performs authorization and policy decisions before claiming execution. Approval can never execute during the original call: it atomically consumes approval and claims execution only when an approver resumes. A handler timeout is cooperative; no result may prove that an external effect did or did not happen.
 
 ## Retention
 Duplicate protection lasts only as long as records are kept. The recommended minimum is 30 days.

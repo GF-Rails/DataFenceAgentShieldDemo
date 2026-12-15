@@ -13,7 +13,7 @@ namespace Demo.Tests
             var user = Caller.Create("user-1001");
 
             Console.WriteLine("1. (approved) Defaults. No rule. The AI asks for a refund of 25, so it runs.");
-            // API: AgentShield.Tool, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Tool, Run, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 25 and no rule is added.
             // It runs because nothing in the setup asks for approval or refuses it.
 
@@ -31,7 +31,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Defaults. Rule: a refund over 100 needs a person to approve. The refund is 50.");
-            // API: AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Tool, Run, Caller.Create, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 50 and a rule asks for approval over 100.
             // It runs because 50 is not over 100.
 
@@ -50,7 +50,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Defaults. Rule: refuse any order id containing TEST. The order is ORD-1.");
-            // API: AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Tool, Run, Caller.Create, ToolBuilder.If, Rules.Deny, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on order ORD-1 and a rule refuses order ids containing TEST.
             // It runs because ORD-1 does not contain TEST.
 
@@ -69,7 +69,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Configured. Rule: a refund over 100 needs a person to approve. The refund is 50.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Tool, Run, Caller.Create, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 50 in a configured setup, with a rule that asks for approval over 100.
             // It runs because 50 is not over 100.
 
@@ -91,7 +91,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Configured. Rule: refuse any order id ending with -VOID. The order is ORD-VOID-1.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Tool, Run, Caller.Create, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.Deny, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on ORD-VOID-1. A rule refuses order ids ending with -VOID.
             // It runs because VOID is in the middle of the order id, not at the end.
 
@@ -113,7 +113,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Configured. Rule: a VIP order over 50 needs a person to approve. The refund is 40.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Tool, Run, Caller.Create, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 40 on VIP-1. A rule needs approval on VIP orders over 50.
             // It runs because only one test is true: the order is VIP but 40 is not over 50.
 
@@ -135,7 +135,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) Defaults. Rule: a refund over 100 needs a person to approve. The refund is 5000.");
-            // API: AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Tool, Run, Caller.Create, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 5000 and a rule asks for approval over 100.
             // It is blocked from running until a person approves, so it waits.
 
@@ -154,7 +154,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Defaults. Rule: refuse any order id containing TEST. The order is ORD-TEST-5.");
-            // API: AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Tool, Run, Caller.Create, ToolBuilder.If, Rules.Deny, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on ORD-TEST-5 and a rule refuses order ids containing TEST.
             // It is blocked because the order id contains TEST.
 
@@ -173,7 +173,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (blocked) Defaults. A rule with a typo (Amout instead of Amount).");
-            // API: AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Check, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Tool, Check, Run, Caller.Create, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A rule names Amout, a property that does not exist, and Check lists the mistake.
             // It is blocked because the tool refuses its requests until the mistake is fixed.
 
@@ -194,7 +194,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (blocked) Configured. Rule: a refund of 100 or more needs a person to approve. The refund is 100.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Tool, Run, Caller.Create, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of exactly 100 and a rule asks for approval from 100 up.
             // It is blocked from running until a person approves, because 100 is not under 100.
 
@@ -216,7 +216,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (blocked) Configured. Rule: refuse any order id ending with -VOID. The order is ORD-2-VOID.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.Deny, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Tool, Run, Caller.Create, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.Deny, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund on ORD-2-VOID. A rule refuses order ids ending with -VOID.
             // It is blocked because the order id ends with -VOID.
 
@@ -238,7 +238,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("12. (blocked) Configured. Rule: a VIP order over 50 needs a person to approve. The refund is 60 on VIP-2.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Tool, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Tool, Run, Caller.Create, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 60 on VIP-2. A rule needs approval on VIP orders over 50.
             // It is blocked from running until a person approves, because both tests are true.
 

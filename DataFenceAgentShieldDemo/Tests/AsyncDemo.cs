@@ -15,7 +15,7 @@ namespace Demo.Tests
             options.ApproverGroup = "Managers";
 
             Console.WriteLine("1. (approved) The AI asks for a refund of 25 (using await shield.RunAsync).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The user asks for a refund of 25.
             // It is approved because 25 is not over 100, so the refund runs.
 
@@ -33,7 +33,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) The AI asks for a refund of 100 (using await shield.RunAsync). Exactly 100 is not over 100.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The user asks for a refund of exactly 100.
             // It is approved because the rule is Amount > 100, and 100 is not over 100.
 
@@ -51,7 +51,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Maria opens her list of waiting requests (using await shield.ListPendingAsync).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.RunAsync, AgentShield.ListPendingAsync, WaitingRequest.ApprovalId, WaitingRequest.ToolName, WaitingRequest.RequestedBy, WaitingRequest.IdempotencyKey, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, ListPendingAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, WaitingRequest.ApprovalId, WaitingRequest.ToolName, WaitingRequest.RequestedBy, WaitingRequest.IdempotencyKey, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 3000 waits, and Maria lists the requests she may approve.
             // It is approved because Maria is in the Managers group, so she may see them.
 
@@ -73,7 +73,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) A refund of 5000 waits. Maria approves it (using await shield.ApproveAsync).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.RunAsync, AgentShield.ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, ApproveAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The user asks for 5000, which waits, and Maria approves it.
             // It is approved because a manager decided, so the refund runs.
 
@@ -92,7 +92,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) The AI asks for a refund of 5000, and then of 7000 (using await shield.RunAsync).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The user asks for 5000 and then for 7000.
             // It is blocked because both are over 100, so both wait for a manager.
 
@@ -116,7 +116,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) A refund of 7000 waits. Alice tries to approve it (using await shield.ApproveAsync).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.RunAsync, AgentShield.ApproveAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, ApproveAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The user asks for 7000, and Alice tries to approve it.
             // It is blocked because only people in the Managers group may approve.
 
@@ -135,7 +135,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) A refund of 7000 waits. Maria rejects it (using await shield.RejectAsync).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.RunAsync, AgentShield.RejectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, RejectAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The user asks for 7000, and Maria rejects it.
             // It is blocked because the manager rejected it, so no money was sent.
 
@@ -154,7 +154,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) The AI asks for a tool that was never registered (DeleteEverything).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.RunAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, Allow, RunAsync, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI names DeleteEverything, which was never registered with Allow.
             // It is blocked because only registered tools can run (AST001).
 

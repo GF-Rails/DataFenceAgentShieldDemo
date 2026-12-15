@@ -13,7 +13,7 @@ namespace Demo.Tests
             var alice = Caller.Create("alice");
 
             Console.WriteLine("1. (approved) The manager approves. The values are unlocked and your method runs.");
-            // API: AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Approve, Caller.Create, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Maria is in Managers, and she approves the waiting refund of 900.
             // It is approved because a manager decided, so the values are unlocked and it runs.
 
@@ -35,7 +35,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) The manager opens the list of waiting requests. It shows the function, who asked and the key, never the values from the AI.");
-            // API: AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.ListPending, WaitingRequest.ApprovalId, WaitingRequest.ToolName, WaitingRequest.RequestedBy, WaitingRequest.IdempotencyKey
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, ListPending, Caller.Create, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, WaitingRequest.ApprovalId, WaitingRequest.ToolName, WaitingRequest.RequestedBy, WaitingRequest.IdempotencyKey
             // Maria lists the waiting requests that she may approve.
             // It is approved because managers may see them, and the values stay locked.
 
@@ -52,7 +52,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) The AI asks for a refund of 20. It needs no approval, so nothing has to be stored or locked.");
-            // API: AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Caller.Create, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 on SECRET-79.
             // It is approved because 20 is not over 100, so nothing is stored.
 
@@ -73,7 +73,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (blocked) The AI asks for a refund of 900 for order SECRET-77. It waits for approval.");
-            // API: AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Caller.Create, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for 900 on SECRET-77, and the refund waits.
             // It is blocked because it waits for a manager, and the stored data is locked.
 
@@ -96,7 +96,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) Alice, who is not a manager, tries to approve the second refund.");
-            // API: AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Approve, Caller.Create, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 800 and then tries to approve it herself.
             // It is blocked because only people in the Managers group may approve.
 
@@ -120,7 +120,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) A refund waits without an encrypting protector.");
-            // API: AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: Caller, AgentShieldOptions, AgentShield, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Caller.Create, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 900 without configuring an encrypting protector.
             // It waits for approval; the default facade protector does not encrypt the values.
 

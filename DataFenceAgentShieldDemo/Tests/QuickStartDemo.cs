@@ -32,7 +32,7 @@ namespace Demo.Tests
             var aiTool = "IssueRefund";
 
             Console.WriteLine("1. (approved) The AI asks for a refund of 25, so it runs.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Rules, Allow, Run, Caller.Create, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 25, below the rule's limit of 100.
             // It runs because the rule only asks for approval when the amount is over 100.
 
@@ -48,7 +48,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (blocked) The AI asks for a refund of 5000. It waits for a person to approve.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Rules, Allow, Run, Caller.Create, ToolBuilder.If, Rules.NeedsApproval, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 5000, over the rule's limit of 100.
             // It is blocked from running until a person approves, so no refund is issued.
 

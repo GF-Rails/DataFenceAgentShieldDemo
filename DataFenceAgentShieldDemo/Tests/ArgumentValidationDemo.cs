@@ -34,7 +34,7 @@ namespace Demo.Tests
             var user = Caller.Create("user-1001");
 
             Console.WriteLine("1. (approved) Valid values. Everything is in order, so the request goes on to the rules and your refund method runs.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 10 on order ORD-48213.
             // It is approved because the order id is filled in and the amount is valid.
 
@@ -48,7 +48,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Two decimal places. Money with cents, such as 10.50, is exactly what the check allows.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 10.50.
             // It is approved because 10.50 has two decimal places, which the check allows.
 
@@ -62,7 +62,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) The smallest amount. One cent is just above zero, so it passes the check that refuses zero or less.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 0.01.
             // It is approved because 0.01 is greater than zero and has two decimal places.
 
@@ -76,7 +76,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Trailing zeros. 25.00 is still two decimal places, so it is not refused.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 25.00.
             // It is approved because 25.00 has no more than two decimal places.
 
@@ -90,7 +90,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) A large amount. Argument checks only look at the shape of the values. Limits on size are a job for rules.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 5000.
             // It is approved because none of the checks limit the size of the amount.
 
@@ -104,7 +104,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) Negative amount. An AI can be tricked into asking for a negative refund. The check refuses it.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of -50.
             // It is blocked because the amount is not greater than zero.
 
@@ -118,7 +118,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) Amount of zero. A refund of nothing makes no sense, so the request is rejected before any rule runs.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 0.
             // It is blocked because the amount is not greater than zero.
 
@@ -132,7 +132,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Missing order identifier. A required value is empty, so the request is rejected.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 10 with an empty order id.
             // It is blocked because the order identifier is required.
 
@@ -146,7 +146,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (blocked) Too many decimal places. A value such as 10.999 is refused instead of being silently rounded.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for a refund of 10.999.
             // It is blocked because the amount has more than two decimal places.
 
@@ -160,7 +160,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (blocked) Text that is not JSON. If the AI sends something that cannot be read as values for this tool, the request fails safely.");
-            // API: AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Caller, Allow, Run, ToolBuilder.Validate, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI sends the text "refund everything please" instead of values.
             // It is blocked because the text cannot be read as values for this tool.
 

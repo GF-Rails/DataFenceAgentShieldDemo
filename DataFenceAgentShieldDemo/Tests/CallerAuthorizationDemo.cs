@@ -40,7 +40,7 @@ namespace Demo.Tests
             options.UserAuthorization = new EveryoneExceptMallory();
 
             Console.WriteLine("1. (approved) The user alice asks for a refund of 10.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice is not mallory, so the authorization hook lets her use the tool.
             // It is approved because 10 is not over 100, so the refund runs.
 
@@ -58,7 +58,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) The user bob asks for a refund of 10. Everyone except mallory may use the tool.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Bob is not mallory, so the authorization hook lets him use the tool.
             // It is approved because 10 is not over 100, so the refund runs.
 
@@ -76,7 +76,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) The user carol of another customer (tenant) asks for a refund of 10.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.CreateForTenant, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Carol signs in for a different tenant, and the hook still allows her.
             // It is approved because she is not mallory and 10 is not over 100.
 
@@ -94,7 +94,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) The manager maria approves the refund of 500 that alice asked for.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, Approve, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 500, which waits for a manager, and Maria is in Managers.
             // It is approved because the hook allows managers to approve, so the refund runs.
 
@@ -114,7 +114,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) The user mallory asks for a refund of 10.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Mallory asks for a refund of 10, and the authorization hook denies her.
             // It is blocked because the hook answers ASA001 for the user mallory.
 
@@ -132,7 +132,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) The AI asks for a tool that was never registered (DeleteEverything).");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI names DeleteEverything, which was never registered with Allow.
             // It is blocked because only registered tools can run (AST001).
 
@@ -150,7 +150,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) The user bob, who is not a manager, tries to approve a refund of 500.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, Approve, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 500, which waits, and Bob tries to approve it.
             // It is blocked because the hook answers ASA003 for anyone outside Managers.
 
@@ -170,7 +170,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) A sign-in that gives no usable user asks for a refund of 10.");
-            // API: AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, PolicyResult, IAuthorizationHooks, Allow, Run, AgentShieldOptions.UserAuthorization, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, Caller.CallerId, PolicyResult.Deny, PolicyResult.Allow, IAuthorizationHooks.AuthorizeToolAsync, IAuthorizationHooks.AuthorizeOriginalCallerAsync, IAuthorizationHooks.AuthorizeApproverAsync, Caller.Groups, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The sign-in gave an empty user id, so there is no usable caller.
             // It is blocked because a caller without an id is not valid (AST005).
 

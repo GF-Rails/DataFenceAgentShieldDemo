@@ -23,7 +23,7 @@ namespace Demo.Tests
             var aiTool = "IssueRefund";
 
             Console.WriteLine("1. (approved) A refund of 400 waits. The manager approves after 30 minutes.");
-            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AgentShieldOptions.Clock, AgentShieldOptions.ApproverGroup, AgentShieldOptions.ApprovalLifetime, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 30 minutes, then Maria approves it.
             // It is approved because 30 minutes is inside the 1 hour approval lifetime.
 
@@ -41,7 +41,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Another refund of 400 waits. The manager approves after 59 minutes.");
-            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AgentShieldOptions.Clock, AgentShieldOptions.ApproverGroup, AgentShieldOptions.ApprovalLifetime, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 59 minutes, then Maria approves it.
             // It is approved because 59 minutes is just inside the 1 hour approval lifetime.
 
@@ -59,7 +59,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) A new refund of 400 waits. The manager approves it at once.");
-            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AgentShieldOptions.Clock, AgentShieldOptions.ApproverGroup, AgentShieldOptions.ApprovalLifetime, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A new refund of 400 waits and Maria approves it straight away.
             // It is approved because the request was only just made, so its hour has not run out.
 
@@ -76,7 +76,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (blocked) A refund of 400 waits. The manager approves after 61 minutes.");
-            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AgentShieldOptions.Clock, AgentShieldOptions.ApproverGroup, AgentShieldOptions.ApprovalLifetime, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 61 minutes, and Maria tries to approve
             // It is blocked because 61 minutes is past the 1 hour approval lifetime.
 
@@ -94,7 +94,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) A refund of 400 waits. The manager approves after 2 hours.");
-            // API: Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AgentShieldOptions.Clock, AgentShieldOptions.ApproverGroup, AgentShieldOptions.ApprovalLifetime, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A refund of 400 waits, the demo clock moves on 2 hours, then Maria tries to approve.
             // It is blocked because 2 hours is past the 1 hour approval lifetime.
 
@@ -112,7 +112,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) Alice tries to approve a new refund of 400 before the manager does.");
-            // API: AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AgentShieldOptions.Clock, AgentShieldOptions.ApproverGroup, AgentShieldOptions.ApprovalLifetime, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AgentShieldResult.ActionId, AgentShieldResult.Status, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // A new refund of 400 waits and Alice, who is not in Managers, tries to approve it.
             // It is blocked because only people in the Managers group may approve.
 

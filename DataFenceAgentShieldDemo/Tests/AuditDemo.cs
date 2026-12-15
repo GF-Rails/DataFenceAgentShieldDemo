@@ -11,7 +11,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Read an audit log");
-            // API: AuditLogMode.Create, AgentShieldOptions.AuditLog, AgentShield.Allow, Caller.Create, AgentShield.Run, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Runs a refund of 20 on a shield with an audit log, then reads the log.
             // Recorded lifecycle events can be read from the log.
 
@@ -28,7 +28,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Read the caller from the log");
-            // API: Caller.Create, AgentShieldOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId, AgentShield.Allow, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId
             // Runs a refund for alice with the caller written as it is, then reads the log.
             // Raw mode writes the caller id without hashing it.
 
@@ -46,7 +46,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Write your own note to the log");
-            // API: AuditLogMode.Create, AuditLog.Write, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
+            // API: AuditLog, AuditLogMode.Create, AuditLog.Write, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Writes a note of your own to the log, then reads the log.
             // The note appears as an entry in the log.
 
@@ -58,7 +58,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) Read entries of one event type");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Read, AuditEventType.ExecutionCompleted, AuditEntry.Number, AuditEntry.Type
             // Runs a refund, then reads only the entries for a completed execution.
             // Read filters the entries by the requested type.
 
@@ -75,7 +75,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (approved) Find entries containing text");
-            // API: Caller.Create, AgentShieldOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Find, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId, AgentShield.Allow, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditCallerIdMode, AuditCallerIdMode.Raw, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Find, AuditEntry.Number, AuditEntry.Type, AuditEntry.CallerId
             // Runs a refund for alice and one for bob, then finds the entries of bob.
             // Find returns entries whose text contains bob, ignoring case.
 
@@ -95,7 +95,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (approved) Get an entry by number");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Get, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Get, AuditEntry.Number, AuditEntry.Type, AuditEntry.Message
             // Runs a refund, then gets entry number 1 from the log.
             // Get returns the entry with that number, or null if it is absent.
 
@@ -112,7 +112,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (approved) Read the oldest and newest entries");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.First, AuditLog.Last, AuditEntry.Number, AuditEntry.Type, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.First, AuditLog.Last, AuditEntry.Number, AuditEntry.Type
             // Runs a refund, then reads the first entry and the last entry.
             // The first entry is the oldest and the last entry is the newest.
 
@@ -131,7 +131,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (approved) Count entries in the log");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Count, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Count
             // Runs a refund and counts the entries recorded in the log.
             // Count returns the number of entries.
 
@@ -147,7 +147,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (approved) Append a note to an existing log");
-            // API: AuditLogMode.Create, AuditLogMode.Append, AuditLog.Write, AuditLog.Read, AuditEntry.Number, AuditEntry.Message
+            // API: AuditLog, AuditLogMode.Create, AuditLog.Write, AuditLogMode.Append, AuditLog.Read, AuditEntry.Number, AuditEntry.Message
             // Writes a note, reopens the log in Append mode, and writes another note.
             // Append keeps the existing entry and adds the new one.
 
@@ -161,7 +161,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (approved) Verify a tamper-evident log");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Verify
             // Runs a refund on a tamper-evident log, then verifies it.
             // Verify checks the chain of entries that remains.
 
@@ -177,7 +177,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("11. (approved) Audit events omit tool arguments");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Read, AuditEntry.Number, AuditEntry.Type
             // Runs a refund for order ORD-48223, then reads the log and the file.
             // AgentShield audit events do not include the tool arguments.
 
@@ -195,7 +195,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("12. (approved) Read an action's correlation id");
-            // API: Caller.Create, AgentShieldOptions.ApproverGroup, AgentShieldOptions.AuditLog, AuditLogMode.Create, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, AgentShield.Run, AgentShield.Approve, AgentShieldResult.ApprovalId, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CorrelationId
+            // API: AuditLog, AgentShieldOptions, AgentShield, Rules, Caller, Allow, Run, Approve, AuditLogMode.Create, AgentShieldOptions.ApproverGroup, AgentShieldOptions.AuditLog, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShieldResult.ApprovalId, AuditLog.Read, AuditEntry.Number, AuditEntry.Type, AuditEntry.CorrelationId
             // Runs a refund of 800 that waits, then maria, a manager, approves it.
             // The action's audit entries carry its correlation id.
 
@@ -216,7 +216,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("13. (blocked) An unregistered tool is refused before auditing");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Count, AgentShield.Allow, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage, AuditLog.Count
             // The AI asks for DeleteAllOrders, which was never registered, then the log is checked.
             // The request is refused before the audit log is called.
 
@@ -235,7 +235,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("14. (blocked) An audit failure does not change a denial");
-            // API: AgentShieldOptions.AuditLog, AgentShield.Allow, ToolBuilder.If, Rules.Deny, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage, AgentShieldResult.Audit
+            // API: AgentShieldOptions, DelegateAuditLog, AgentShield, Rules, Caller, Allow, Run, AgentShieldOptions.AuditLog, ToolBuilder.If, Rules.Deny, Caller.Create, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage, AgentShieldResult.Audit
             // Sets a failing audit log and denies a refund for a TEST order.
             // The denial remains in force and the result reports the audit outcome.
 
@@ -255,7 +255,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("15. (blocked) An edited log entry fails verification");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Verify
             // Runs a refund on a tamper-evident log, edits an entry, and verifies the log.
             // Verify returns false when the chain no longer matches the changed entry.
 
@@ -272,7 +272,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("16. (blocked) A missing first entry fails verification");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Verify
             // Runs refunds on a tamper-evident log, removes the first line, and verifies it.
             // Verify checks the remaining sequence and reports a broken chain.
 
@@ -290,7 +290,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("17. (blocked) Swapped entries fail verification");
-            // API: AgentShieldOptions.AuditLog, AuditLogMode.Create, AuditLog.Verify, AgentShield.Allow, Caller.Create, AgentShield.Run
+            // API: AuditLog, AgentShieldOptions, AgentShield, Caller, Allow, Run, AuditLogMode.Create, AgentShieldOptions.AuditLog, Caller.Create, AuditLog.Verify
             // Runs refunds on a tamper-evident log, swaps its first two lines, and verifies it.
             // Verify checks the sequence and reports a broken chain.
 

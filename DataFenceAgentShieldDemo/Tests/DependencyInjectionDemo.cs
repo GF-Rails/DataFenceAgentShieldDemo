@@ -14,7 +14,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Register your services and AgentShield. Tools are never discovered automatically.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval
+            // API: InMemoryActionLifecycleStore, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync
             // The application registers its own store, approver group, protector and refund tool.
             // It is approved because only tools you register can run.
 
@@ -39,7 +39,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Register the background recovery service. It is meant for a hosted application.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldServiceCollectionExtensions.AddAgentShieldRecovery, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval
+            // API: InMemoryActionLifecycleStore, Rules, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldServiceCollectionExtensions.AddAgentShieldRecovery, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync
             // One line adds a hosted service that runs a recovery pass on a schedule.
             // It is approved because the hosted service is registered, which the count shows.
 
@@ -66,7 +66,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) Ask for AgentShield and run a request for a refund of 30.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: InMemoryActionLifecycleStore, Rules, AgentShield, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 30 through the AgentShield the container created.
             // It is approved because 30 is not over 100, so the refund runs.
 
@@ -100,7 +100,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) A manager approves a waiting refund of 600.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: InMemoryActionLifecycleStore, Rules, AgentShield, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Approve, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 600, which waits, and Maria in Managers approves it.
             // It is approved because the registered store keeps the request and Maria is a manager.
 
@@ -136,7 +136,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) A tool that was never registered cannot run.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: InMemoryActionLifecycleStore, Rules, AgentShield, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI asks for SendEmail, which was not registered.
             // It is blocked because only registered tools can run.
 
@@ -171,7 +171,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) A big refund waits for approval.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: InMemoryActionLifecycleStore, Rules, AgentShield, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 700, and the rule from AddAgentShield sends it to a manager.
             // It is blocked because nothing runs until a manager decides.
 
@@ -205,7 +205,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) Someone outside the approver group cannot approve.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: InMemoryActionLifecycleStore, Rules, AgentShield, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Approve, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice tries to approve the refund of 700.
             // It is blocked because the approver group set in AddAgentShield is enforced.
 
@@ -240,7 +240,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Text that is not JSON.");
-            // API: AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: InMemoryActionLifecycleStore, Rules, AgentShield, Caller, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, AgentShieldServiceCollectionExtensions.AddAgentShield, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // The AI sends text that cannot be read as values for the tool.
             // It is blocked because the values are not valid JSON, so the request fails safely.
 

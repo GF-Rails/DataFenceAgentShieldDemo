@@ -2,9 +2,194 @@
 
 The core namespace is `DataFence.AgentShield`. The core library targets .NET 8 and .NET 10; SQL Server and dependency injection are separate adapters. This reference describes the current source. Individual model factories validate their inputs as described below; `AgentShieldOptions` is mutable and is copied by the facade at construction.
 
+## Complete public method reference
+
+`CancellationToken` parameters do not make a method synchronous or asynchronous; a cancellation requested while a host call is running may propagate. The facade methods marked `Guarded` return `AgentShieldResult` statuses for request, policy and store problems instead of exposing those failures as exceptions. They may propagate `OperationCanceledException` when the caller cancels the operation. `IActionLifecycleStore` implementations must follow the cancellation and uncertain-outcome rules documented in the interface.
+
+### AgentShield facade constructors and methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `AgentShield.AgentShield()` | none | `AgentShield` | `ArgumentException` or `ArgumentNullException` if default options are invalid or null; normally no exception | Creates the simple facade with default in-memory status, permissive authorization and pass-through payload handling. |
+| `AgentShield.AgentShield(options)` | `AgentShieldOptions options` | `AgentShield` | `ArgumentNullException` if `options` is null | Validates and copies `options`. Later changes to the supplied object or `Options` do not reconfigure this instance. |
+| `AgentShieldOptions()` | none | `AgentShieldOptions` | none | Creates an options object with the defaults listed below. |
+| `AgentShield.Allow<TArgs>(method)` | `Func<TArgs, string> method` | `ToolBuilder<TArgs>` | Setup problems are returned through `Check()`; does not throw for a null or lambda `method` | Registers a named application method under the method name. Use `Tool` for a lambda or custom name. |
+| `AgentShield.Check()` | none | `IReadOnlyList<string>` | `ArgumentException` is not thrown for setup mistakes; unexpected internal errors return one setup-error string | Lists setup mistakes such as bad rule text, duplicate names or missing handlers. |
+| `AgentShield.Tool<TArgs>(name, handler)` | `string name`, `Func<TArgs, string> handler` | `ToolBuilder<TArgs>` | Setup problems are returned through `Check()`; a null handler or invalid name is not thrown at registration | Registers a synchronous typed tool. |
+| `AgentShield.Tool<TArgs>(name, handler)` | `string name`, `Func<TArgs, Task<string>> handler` | `ToolBuilder<TArgs>` | Setup problems are returned through `Check()`; a null handler or invalid name is not thrown at registration | Registers an asynchronous typed tool. |
+| `AgentShield.Run<TArgs>(user, toolNameFromAI, values, idempotencyKey = null)` | `Caller user`, `string toolNameFromAI`, `TArgs values`, `string? idempotencyKey = null` | `AgentShieldResult` | No request/policy/store exception is exposed; `OperationCanceledException` may propagate from cancellation | Synchronously runs a typed value. Waits for `RunAsync<TArgs>`. |
+| `AgentShield.Run(user, toolNameFromAI, valuesFromAI, idempotencyKey = null)` | `Caller user`, `string toolNameFromAI`, `string valuesFromAI`, `string? idempotencyKey = null` | `AgentShieldResult` | Bad JSON is returned as AST011; `OperationCanceledException` may propagate | Synchronously deserializes JSON and runs the tool. |
+| `AgentShield.RunAsync<TArgs>(user, toolNameFromAI, values, idempotencyKey = null, cancellationToken = default)` | `Caller user`, `string toolNameFromAI`, `TArgs values`, `string? idempotencyKey = null`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | `OperationCanceledException` may propagate; request/policy/store problems are returned as statuses | Asynchronously runs a typed value. |
+| `AgentShield.RunAsync(user, toolNameFromAI, valuesFromAI, idempotencyKey = null, cancellationToken = default)` | `Caller user`, `string toolNameFromAI`, `string valuesFromAI`, `string? idempotencyKey = null`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Bad JSON is returned as AST011; `OperationCanceledException` may propagate | Asynchronously deserializes JSON and runs the tool. |
+| `AgentShield.Approve(approver, approvalId)` | `Caller approver`, `string approvalId` | `AgentShieldResult` | No request/policy/store exception is exposed; `OperationCanceledException` may propagate | Synchronously approves a pending request by opaque approval id. |
+| `AgentShield.Approve(approver, waitingResult)` | `Caller approver`, `AgentShieldResult waitingResult` | `AgentShieldResult` | Null or non-pending results produce no approval id and are refused; cancellation may propagate | Synchronously approves the request represented by a `PendingApproval` result. |
+| `AgentShield.Reject(approver, approvalId)` | `Caller approver`, `string approvalId` | `AgentShieldResult` | No request/policy/store exception is exposed; `OperationCanceledException` may propagate | Synchronously rejects a pending request by approval id. |
+| `AgentShield.Reject(approver, waitingResult)` | `Caller approver`, `AgentShieldResult waitingResult` | `AgentShieldResult` | Null or non-pending results produce no approval id and are refused; cancellation may propagate | Synchronously rejects the request represented by a `PendingApproval` result. |
+| `AgentShield.ApproveAsync(approver, approvalId, cancellationToken = default)` | `Caller approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | `OperationCanceledException` may propagate; request/policy/store problems are returned as statuses | Asynchronously approves a pending request. |
+| `AgentShield.RejectAsync(approver, approvalId, cancellationToken = default)` | `Caller approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | `OperationCanceledException` may propagate; request/policy/store problems are returned as statuses | Asynchronously rejects a pending request. |
+| `AgentShield.ListPending(approver, maxCount = 100)` | `Caller approver`, `int maxCount = 100` | `IReadOnlyList<WaitingRequest>` | `OperationCanceledException` may propagate; unexpected read/setup errors return an empty list | Synchronously lists pending approvals visible to the approver. |
+| `AgentShield.ListPendingAsync(approver, maxCount = 100, cancellationToken = default)` | `Caller approver`, `int maxCount = 100`, `CancellationToken cancellationToken = default` | `Task<IReadOnlyList<WaitingRequest>>` | `OperationCanceledException` may propagate; unexpected read/setup errors return an empty list | Asynchronously lists pending approvals visible to the approver. |
+| `AgentShield.RecoverAbandonedAsync(batchSize = 100, purgeOlderThan = null, cancellationToken = default)` | `int batchSize = 100`, `TimeSpan? purgeOlderThan = null`, `CancellationToken cancellationToken = default` | `Task<RecoveryReport>` | `OperationCanceledException` may propagate; unexpected setup/read errors return a zero report | Marks abandoned executions unknown and optionally purges terminal records; never re-runs handlers. |
+
+### ToolBuilder and rule methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `ToolBuilder<TArgs>.If(condition, outcome, ruleName = null)` | `string condition`, `Func<RuleOutcome> outcome`, `string? ruleName = null` | `ToolBuilder<TArgs>` | Setup errors are recorded through `Check()` rather than thrown | Adds a text condition. `and` has precedence over `or`; parentheses are not supported. |
+| `ToolBuilder<TArgs>.Rule(ruleName, rule)` | `string ruleName`, `Func<TArgs, RuleOutcome> rule` | `ToolBuilder<TArgs>` | Setup errors are recorded through `Check()` rather than thrown | Adds a values-only rule. |
+| `ToolBuilder<TArgs>.Rule(ruleName, rule)` | `string ruleName`, `Func<Caller, TArgs, RuleOutcome> rule` | `ToolBuilder<TArgs>` | Setup errors are recorded through `Check()` rather than thrown | Adds a rule that also receives the authenticated caller. |
+| `ToolBuilder<TArgs>.RuleAsync(ruleName, rule)` | `string ruleName`, `Func<Caller, TArgs, Task<RuleOutcome>> rule` | `ToolBuilder<TArgs>` | Setup errors are recorded through `Check()` rather than thrown | Adds an asynchronous caller-and-values rule. |
+| `ToolBuilder<TArgs>.Validate(check)` | `Func<TArgs, string?> check` | `ToolBuilder<TArgs>` | Setup errors are recorded through `Check()` rather than thrown | Adds a typed argument check; return null to accept or a short refusal message. |
+| `ToolBuilder<TArgs>.Validate(condition, message)` | `string condition`, `string message` | `ToolBuilder<TArgs>` | Setup errors are recorded through `Check()` rather than thrown | Adds a text condition that describes bad values and its refusal message. |
+| `ToolBuilder<TArgs>.Validate(arguments)` | `TArgs arguments` | `ToolValidationResult` | Check delegate exceptions are not translated by this method | Runs all argument checks. |
+| `ToolBuilder<TArgs>.ExecuteAsync(invocation, cancellationToken)` | `ToolInvocation<TArgs> invocation`, `CancellationToken cancellationToken` | `Task<ToolExecutionResult>` | Handler exceptions propagate to the engine, which records them according to outcome rules | Executes the registered handler. |
+| `Rules.NeedsApproval()` | none | `RuleOutcome` | none | Creates a RequireApproval answer. |
+| `Rules.NeedsApproval(reason)` | `string reason` | `RuleOutcome` | none | Creates a RequireApproval answer with a reason. |
+| `Rules.Deny()` | none | `RuleOutcome` | none | Creates a Deny answer. |
+| `Rules.Deny(reason)` | `string reason` | `RuleOutcome` | none | Creates a Deny answer with a reason. |
+
+### Advanced engine and recovery methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `AgentShieldEngine(registry, store, authorization, payloadProtector = null, auditLog = null, options = null, clock = null)` | `IToolRegistry registry`, `IActionLifecycleStore store`, `IAuthorizationHooks authorization`, `IPayloadProtector? payloadProtector = null`, `IAuditLog? auditLog = null`, `AgentShieldEngineOptions? options = null`, `TimeProvider? clock = null` | `AgentShieldEngine` | Constructor does not throw for null collaborators; it marks the engine not ready and requests return ASA012 | Creates the advanced typed engine. |
+| `AgentShieldEngine.ExecuteAsync<TArgs>(caller, toolName, toolContractVersion, idempotencyKey, arguments, cancellationToken = default)` | `Caller caller`, `string toolName`, `int toolContractVersion`, `string idempotencyKey`, `TArgs arguments`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Returns statuses for request/policy/store problems; cancellation and provider exceptions may propagate where the source cannot prove mutation result | Resolves, validates, fingerprints, registers, authorizes and executes or defers. |
+| `AgentShieldEngine.ApproveAsync(approver, approvalId, cancellationToken = default)` | `Caller approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Normal refusal/store outcomes are statuses; cancellation or unexpected provider failure may propagate according to store contract | Rechecks authorization/policies, consumes approval and claims execution atomically. |
+| `AgentShieldEngine.RejectAsync(approver, approvalId, cancellationToken = default)` | `Caller approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Normal refusal/store outcomes are statuses; cancellation or unexpected provider failure may propagate | Atomically rejects a pending approval. |
+| `AgentShieldEngine.ListPendingAsync(approver, maxCount = 100, cancellationToken = default)` | `Caller approver`, `int maxCount = 100`, `CancellationToken cancellationToken = default` | `Task<IReadOnlyList<WaitingRequest>>` | `OperationCanceledException` may propagate; store/provider exceptions may propagate | Lists visible pending approvals. |
+| `AgentShieldRecovery(store)` | `IActionLifecycleStore store` | `AgentShieldRecovery` | Does not throw for a null store; a store required for useful work is supplied normally | Creates a recovery helper. |
+| `AgentShieldRecovery.RunOnceAsync(batchSize, purgeOlderThan, cancellationToken)` | `int batchSize`, `TimeSpan? purgeOlderThan`, `CancellationToken cancellationToken` | `Task<RecoveryReport>` | `OperationCanceledException` may propagate; no public overload defaults either optional parameter | Marks expired leases unknown and optionally purges terminal records. |
+
+### Store and SQL Server methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `InMemoryActionLifecycleStore(clock = null)` | `TimeProvider? clock = null` | `InMemoryActionLifecycleStore` | none | Creates the single-process provider; uses `TimeProvider.System` when null. |
+| `InMemoryActionLifecycleStore.RegisterAsync(identity, binding, cancellationToken)` | `RequestIdentity identity`, `RequestBinding binding`, `CancellationToken cancellationToken` | `Task<StoreResult>` | `OperationCanceledException` if cancellation is requested | Atomically registers a request or returns the matching existing record; returns a binding conflict for different arguments. |
+| `InMemoryActionLifecycleStore.GetAsync(tenantId, actionId, cancellationToken)` | `string tenantId`, `Guid actionId`, `CancellationToken cancellationToken` | `Task<StoreResult>` | `OperationCanceledException` if cancellation is requested | Reads an action in the specified tenant. |
+| `InMemoryActionLifecycleStore.ClaimExecutionAsync(tenantId, actionId, expectedRevision, binding, executionClaimId, lease, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `RequestBinding binding`, `Guid executionClaimId`, `TimeSpan lease`, `CancellationToken cancellationToken` | `Task<StoreResult>` | `OperationCanceledException` if cancellation is requested for a valid claim | Atomically claims a registered action using the provider clock; an empty claim id or nonpositive lease returns a storage failure. |
+| `SqlServerActionLifecycleStore(connectionString, options = null)` | `string connectionString`, `SqlServerStoreOptions? options = null` | `SqlServerActionLifecycleStore` | `ArgumentException` for invalid connection string/options; SQL exceptions arise on operations | Creates the durable SQL Server provider. |
+| `SqlServerActionLifecycleStore.EnsureSchemaAsync(cancellationToken)` | `CancellationToken cancellationToken` | `Task` | SQL, connection, timeout and cancellation exceptions may propagate | Creates or verifies the schema. |
+| `IActionLifecycleStore.RegisterAsync(identity, binding, cancellationToken)` | `RequestIdentity identity`, `RequestBinding binding`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Atomically creates or reads an idempotency record. |
+| `IActionLifecycleStore.GetAsync(tenantId, actionId, cancellationToken)` | `string tenantId`, `Guid actionId`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider failures may propagate or return `StorageFailure` | Reads one record within a tenant. |
+| `IActionLifecycleStore.FindByApprovalIdAsync(tenantId, approvalId, cancellationToken)` | `string tenantId`, `string approvalId`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider failures may propagate or return `StorageFailure` | Resolves an approval token within a tenant. |
+| `IActionLifecycleStore.MarkPendingApprovalAsync(tenantId, actionId, expectedRevision, binding, payload, approvalLifetime, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `RequestBinding binding`, `PendingPayload payload`, `TimeSpan approvalLifetime`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Moves Registered to PendingApproval atomically. |
+| `IActionLifecycleStore.ClaimExecutionAsync(tenantId, actionId, expectedRevision, binding, executionClaimId, lease, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `RequestBinding binding`, `Guid executionClaimId`, `TimeSpan lease`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Moves Registered to Executing and establishes a lease. |
+| `IActionLifecycleStore.ApproveAndClaimAsync(tenantId, actionId, approvalId, expectedRevision, binding, approverId, executionClaimId, lease, cancellationToken)` | `string tenantId`, `Guid actionId`, `string approvalId`, `long expectedRevision`, `RequestBinding binding`, `string approverId`, `Guid executionClaimId`, `TimeSpan lease`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Consumes approval and claims execution atomically. |
+| `IActionLifecycleStore.DenyAsync(tenantId, actionId, expectedRevision, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Moves Registered or PendingApproval to Denied. |
+| `IActionLifecycleStore.RejectApprovalAsync(tenantId, actionId, approvalId, expectedRevision, approverId, cancellationToken)` | `string tenantId`, `Guid actionId`, `string approvalId`, `long expectedRevision`, `string approverId`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Moves PendingApproval to Rejected atomically. |
+| `IActionLifecycleStore.ExpireApprovalAsync(tenantId, actionId, expectedRevision, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Moves a provider-clock-expired PendingApproval to Expired. |
+| `IActionLifecycleStore.FinalizeAsync(tenantId, actionId, executionClaimId, expectedRevision, outcome, cancellationToken)` | `string tenantId`, `Guid actionId`, `Guid executionClaimId`, `long expectedRevision`, `ExecutionOutcome outcome`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Atomically stores Completed, Failed or OutcomeUnknown. |
+| `IActionLifecycleStore.AbandonExecutionAsync(tenantId, actionId, expectedRevision, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Moves a lease-expired Executing record to OutcomeUnknown. |
+| `IActionLifecycleStore.ReconcileAsync(tenantId, actionId, expectedRevision, resolution, cancellationToken)` | `string tenantId`, `Guid actionId`, `long expectedRevision`, `ReconciliationResolution resolution`, `CancellationToken cancellationToken` | `Task<StoreResult>` | Cancellation/provider uncertainty follows interface rules | Explicitly reconciles OutcomeUnknown to Completed or Failed. |
+| `IActionLifecycleStore.FindAbandonedExecutionsAsync(maxCount, cancellationToken)` | `int maxCount`, `CancellationToken cancellationToken` | `Task<IReadOnlyList<ActionRecord>>` | Cancellation/provider failures may propagate | Lists lease-expired Executing records across tenants. |
+| `IActionLifecycleStore.FindPendingApprovalsAsync(tenantId, maxCount, cancellationToken)` | `string tenantId`, `int maxCount`, `CancellationToken cancellationToken` | `Task<IReadOnlyList<ActionRecord>>` | Cancellation/provider failures may propagate | Lists unexpired PendingApproval records for one tenant. |
+| `IActionLifecycleStore.PurgeTerminalAsync(olderThan, cancellationToken)` | `TimeSpan olderThan`, `CancellationToken cancellationToken` | `Task<int>` | Cancellation/provider failures may propagate | Deletes eligible terminal records and returns the count. |
+
+### Dependency-injection overloads
+
+The `AddAgentShieldTool`, `AddAgentShield` and `AddAgentShieldRecovery` methods below are declared by `AgentShieldServiceCollectionExtensions` in the `DataFence.AgentShield.DependencyInjection` namespace. They are extension methods on `IServiceCollection`.
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `AgentShieldServiceCollectionExtensions.AddAgentShieldTool<TTool>(services)` | `IServiceCollection services`, where `TTool` is constrained to `class, IRegisteredTool` | `IServiceCollection` | `ArgumentNullException` if `services` is null | Registers a tool implementation type. Tools are not discovered automatically. |
+| `AgentShieldServiceCollectionExtensions.AddAgentShieldTool(services, tool)` | `IServiceCollection services`, `IRegisteredTool tool` | `IServiceCollection` | `ArgumentNullException` if `services` or `tool` is null | Registers one tool instance. |
+| `AgentShieldServiceCollectionExtensions.AddAgentShield(services)` | `IServiceCollection services` | `IServiceCollection` | `ArgumentNullException` if `services` is null | Registers advanced registry and engine. Store and authorization services must be registered separately. |
+| `AgentShieldServiceCollectionExtensions.AddAgentShield(services, configure)` | `IServiceCollection services`, `Action<AgentShieldOptions>? configure` | `IServiceCollection` | `ArgumentNullException` if `services` is null; configure exceptions occur at resolution | Registers the simple facade and an options action. |
+| `AgentShieldServiceCollectionExtensions.AddAgentShield(services, configure, registerTools)` | `IServiceCollection services`, `Action<IServiceProvider, AgentShieldOptions>? configure`, `Action<IServiceProvider, AgentShield>? registerTools` | `IServiceCollection` | `ArgumentNullException` if `services` is null; configure/register exceptions occur at resolution | Registers the facade, exposes options, and runs tool registration once. |
+| `AgentShieldServiceCollectionExtensions.AddAgentShieldRecovery(services, interval, batchSize = 100, purgeOlderThan = null)` | `IServiceCollection services`, `TimeSpan interval`, `int batchSize = 100`, `TimeSpan? purgeOlderThan = null` | `IServiceCollection` | `ArgumentNullException` if `services` is null; `ArgumentOutOfRangeException` if interval <= zero or batchSize < 1 | Registers a hosted recovery timer. |
+| `ToolRegistry.ToolRegistry(tools)` | `IEnumerable<IRegisteredTool> tools` | `ToolRegistry` | Duplicate name/version pairs are rejected when registration is attempted | Creates an immutable tool registry. |
+| `ToolRegistry.Resolve(toolName, contractVersion)` | `string toolName`, `int contractVersion` | `ToolResolution` | Registry implementation exceptions are not converted here | Resolves Found, NotFound or VersionMismatch. |
+
+### Audit and identity methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `AuditLog(filePath, mode = Append, tamperEvident = false, encryptionKey = null)` | `string filePath`, `AuditLogMode mode = AuditLogMode.Append`, `bool tamperEvident = false`, `byte[]? encryptionKey = null` | `AuditLog` | `ArgumentException` for empty path or key not 32 bytes | Creates a file-backed audit log. |
+| `AuditLog.Write(message)` | `string message` | `void` | `ArgumentNullException` if null; file I/O exceptions may propagate | Writes an application note. |
+| `AuditLog.Write(auditEvent)` | `AuditEvent auditEvent` | `void` | `ArgumentNullException` if null; `InvalidOperationException` for unreadable existing files; file I/O may propagate | Writes one lifecycle event. |
+| `AuditLog.Read()` | none | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` for malformed/unreadable/undecryptable content; file I/O may propagate | Reads all entries oldest first. |
+| `AuditLog.Read(type)` | `AuditEventType type` | `IReadOnlyList<AuditEntry>` | `InvalidOperationException` for malformed/unreadable/undecryptable content; file I/O may propagate | Reads entries of one type oldest first. |
+| `AuditLog.Find(text)` | `string text` | `IReadOnlyList<AuditEntry>` | `ArgumentException` if null/empty; read/decrypt errors may propagate | Case-insensitive text search; whitespace-only text is accepted. |
+| `AuditLog.Get(number)` | `long number` | `AuditEntry?` | Read/decrypt errors may propagate | Gets an entry by sequence number. |
+| `AuditLog.First(count)` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` if negative; read/decrypt errors may propagate | Gets the oldest entries. |
+| `AuditLog.Last(count)` | `int count` | `IReadOnlyList<AuditEntry>` | `ArgumentOutOfRangeException` if negative; read/decrypt errors may propagate | Gets newest entries, ordered oldest-to-newest among them. |
+| `AuditLog.Count()` | none | `int` | Read/decrypt errors may propagate | Counts entries. |
+| `AuditLog.Verify()` | none | `bool` | none; false for missing/unreadable file, wrong key or broken chain | Verifies the chain for lines present. |
+| `AuditCallerId.Format(callerId, mode, key = null)` | `string callerId`, `AuditCallerIdMode mode`, `string? key = null` | `string` | none | Formats a caller id for audit output. |
+| `DelegateAuditLog(write, writeAsync = null)` | `Action<AuditEvent> write`, `Func<AuditEvent, CancellationToken, ValueTask>? writeAsync = null` | `DelegateAuditLog` | `ArgumentNullException` if `write` is null | Creates a delegate-backed log; without an async delegate, `WriteAsync` calls the synchronous delegate. |
+| `DelegateAuditLog.Write(auditEvent)` | `AuditEvent auditEvent` | `void` | Delegate exceptions propagate | Writes synchronously through the supplied delegate. |
+| `DelegateAuditLog.WriteAsync(auditEvent, cancellationToken = default)` | `AuditEvent auditEvent`, `CancellationToken cancellationToken = default` | `ValueTask` | Delegate exceptions propagate | Writes through the async delegate, or the sync delegate if none was supplied. |
+| `DataFenceUser.Create(userId = null, tenantId = null, roles = null)` | `string? userId = null`, `string? tenantId = null`, `IEnumerable<string>? roles = null` | `ClaimsPrincipal` | none; null/empty/whitespace user id yields an anonymous principal | Creates a principal from application-owned identity claims; it does not authenticate or store users. |
+| `Caller.FromPrincipal(user)` | `ClaimsPrincipal user` | `Caller` | none; null or anonymous input returns an invalid caller | Builds a trusted caller from a signed-in principal. |
+| `DataFenceLicense.TryActivate(licenseKey, out message)` | `string licenseKey`, `out string message` | `bool` | License-service failures are reported through the return value/message, not a separate API contract | Activates this computer. |
+| `DataFenceLicense.TryDeactivate(out message)` | `out string message` | `bool` | License-service/no-active-license failures are reported through return value/message | Deactivates the license stored on this computer. |
+| `DataFenceLicense.TryDeactivate(licenseKey, out message)` | `string licenseKey`, `out string message` | `bool` | License-service failures are reported through return value/message | Deactivates by license key. |
+
+### Model and factory methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `RequestIdentity.Create(tenantId, callerId, idempotencyKey)` | `string tenantId`, `string callerId`, `string idempotencyKey` | `RequestIdentity?` | none; null for invalid values | Validates tenant, caller and idempotency key. |
+| `RequestBinding.Create(toolName, toolContractVersion, fingerprint)` | `string toolName`, `int toolContractVersion`, `ArgumentFingerprint fingerprint` | `RequestBinding?` | none; null for invalid values | Validates tool name, version and fingerprint. |
+| `ArgumentFingerprint.FromParts(format, hash)` | `string format`, `string hash` | `ArgumentFingerprint?` | none; null for unknown format or invalid hash | Creates a fingerprint from validated parts. |
+| `ArgumentFingerprint.Compute<TArgs>(validatedArguments)` | `TArgs validatedArguments` | `ArgumentFingerprint` | `ArgumentException` or serialization/unsupported-value exceptions for values that cannot be fingerprinted | Computes canonical JSON and SHA-256 fingerprint. |
+| `ArgumentFingerprint.CanonicalBytes<TArgs>(validatedArguments)` | `TArgs validatedArguments` | `byte[]` | Serialization/unsupported-value exceptions for values that cannot be canonicalized | Returns sorted compact normalized JSON bytes. |
+| `ArgumentFingerprint.FromCanonicalBytes(canonical)` | `byte[] canonical` | `ArgumentFingerprint` | `ArgumentNullException` or cryptographic argument exceptions for invalid input | Computes FormatV1 and SHA-256. |
+| `Caller.Create(userId, groups)` | `string userId`, `params string[] groups` | `Caller` | none; invalid caller represented by `IsValid=false` | Creates a caller in the default tenant. |
+| `Caller.CreateForTenant(tenantId, callerId, groups)` | `string tenantId`, `string callerId`, `params string[] groups` | `Caller` | none; invalid caller represented by `IsValid=false` | Creates a caller with explicit tenant. |
+| `PolicyResult.Allow()` | none | `PolicyResult` | none | Creates an Allow answer. |
+| `PolicyResult.Deny(code, safeMessage)` | `string code`, `string safeMessage` | `PolicyResult` | none; invalid code is normalized | Creates a Deny answer. |
+| `PolicyResult.RequireApproval(code, safeMessage)` | `string code`, `string safeMessage` | `PolicyResult` | none; invalid code is normalized | Creates a RequireApproval answer. |
+| `ToolLimits.Create(executionTimeout, maxConcurrency)` | `TimeSpan executionTimeout`, `int maxConcurrency` | `ToolLimits` | none; invalid values use defaults | Creates timeout and concurrency limits. |
+| `ToolExecutionResult.Completed(replayableOutput)` | `string replayableOutput` | `ToolExecutionResult` | none; null output becomes empty | Creates successful handler result. |
+| `ToolExecutionResult.Failed(errorCode, safeMessage)` | `string errorCode`, `string safeMessage` | `ToolExecutionResult` | none; invalid code is normalized | Creates handler failure. |
+| `ToolExecutionResult.OutcomeUnknown(errorCode, safeMessage)` | `string errorCode`, `string safeMessage` | `ToolExecutionResult` | none; invalid code is normalized | Creates uncertain handler outcome. |
+| `ExecutionOutcome.Completed(replayableOutput)` | `string replayableOutput` | `ExecutionOutcome` | none; null output becomes empty | Creates stored completion. |
+| `ExecutionOutcome.Failed(errorCode, safeMessage)` | `string errorCode`, `string safeMessage` | `ExecutionOutcome` | none; invalid code is normalized | Creates stored failure. |
+| `ExecutionOutcome.OutcomeUnknown(errorCode, safeMessage)` | `string errorCode`, `string safeMessage` | `ExecutionOutcome` | none; invalid code is normalized | Creates stored uncertain outcome. |
+| `ExecutionOutcome.From(result)` | `ToolExecutionResult result` | `ExecutionOutcome` | `ArgumentNullException` if result is null | Converts handler result to stored outcome. |
+| `PendingPayload.Create(kind, version, data)` | `PayloadKind kind`, `int version`, `ReadOnlyMemory<byte> data` | `PendingPayload?` | none; null for unknown kind, version below 1 or empty data | Creates versioned pending payload. |
+| `PayloadProtectionException(message, inner = null)` | `string message`, `Exception? inner = null` | `PayloadProtectionException` | none | Creates a payload-protection exception with an optional inner exception. |
+| `ReconciliationResolution.Create(outcome, resolvedBy, evidence)` | `ExecutionOutcome outcome`, `string resolvedBy`, `string evidence` | `ReconciliationResolution?` | none; null unless outcome is Completed/Failed and fields are filled | Creates explicit reconciliation. |
+| `ActionRecord.Create(...)` | `Guid actionId`, `RequestIdentity identity`, `RequestBinding binding`, `ActionState state`, `long revision`, `DateTimeOffset createdUtc`, `DateTimeOffset updatedUtc`, optional approval, payload, approver, claim, outcome and reconciler fields | `ActionRecord?` | none; null for impossible record | Creates provider-facing lifecycle snapshot. |
+| `StoreResult.Created(record)`, `ExistingMatching(record)`, `Found(record)`, `Transitioned(record)`, `ApprovalExpired(record)`, `StateConflict(record)`, `BindingConflict()`, `NotFound()`, `StorageFailure(failureCode, isOutcomeUncertain)` | Parameters follow each named factory; see source signatures | `StoreResult` | none; invalid failure code is normalized | Creates provider result values. |
+| `AgentShieldResult.Completed(...)`, `Denied(...)`, `PendingApproval(...)`, `InProgress(...)`, `Rejected(...)`, `Expired(...)`, `InvalidRequest(...)`, `PolicyError(...)`, `StateStoreError(...)`, `Failed(...)`, `OutcomeUnknown(...)` | Parameters follow each named factory; see the `AgentShieldResult` section below | `AgentShieldResult` | none; invalid codes are normalized | Creates AI-facing result values. |
+| `ToolResolution.Found(tool)`, `NotFound()`, `VersionMismatch()` | `IRegisteredTool tool` for Found; no parameters for the others | `ToolResolution` | none | Creates registry resolution. |
+| `ToolValidationResult.Invalid(errorCode, safeMessage)` | `string errorCode`, `string safeMessage` | `ToolValidationResult` | none | Creates invalid typed argument result. |
+
+### Extension interface methods
+
+| Overload | Complete parameters | Return type | Exceptions | Description |
+|---|---|---|---|---|
+| `ITool<TArgs>.Validate(arguments)` | `TArgs arguments` | `ToolValidationResult` | Implementations may throw validation exceptions; the engine converts unexpected validation failures to AST008 | Validates typed arguments. |
+| `ITool<TArgs>.ExecuteAsync(invocation, cancellationToken)` | `ToolInvocation<TArgs> invocation`, `CancellationToken cancellationToken` | `Task<ToolExecutionResult>` | Implementations report cancellation or uncertain effects with `ToolExecutionResult`; unhandled exceptions are handled by the engine | Executes a tool only after authorization and validation. |
+| `IToolPolicy<TArgs>.EvaluateAsync(caller, validatedArguments, cancellationToken)` | `Caller caller`, `TArgs validatedArguments`, `CancellationToken cancellationToken` | `Task<PolicyResult>` | Policy exceptions or Unknown answers become a PolicyError result | Evaluates one deterministic policy. |
+| `IToolRegistry.Resolve(toolName, contractVersion)` | `string toolName`, `int contractVersion` | `ToolResolution` | Registry exceptions are converted to AST004 by the engine | Resolves a registered tool and contract. |
+| `IAuthorizationHooks.AuthorizeToolAsync(caller, toolName, cancellationToken)` | `Caller caller`, `string toolName`, `CancellationToken cancellationToken` | `Task<PolicyResult>` | Thrown or Unknown answers become an authorization error | Authorizes a caller for a tool. |
+| `IAuthorizationHooks.AuthorizeOriginalCallerAsync(tenantId, originalCallerId, toolName, cancellationToken)` | `string tenantId`, `string originalCallerId`, `string toolName`, `CancellationToken cancellationToken` | `Task<PolicyResult>` | Thrown or Unknown answers become an authorization error | Rechecks the original caller when approval resumes. |
+| `IAuthorizationHooks.AuthorizeApproverAsync(approver, toolName, actionId, cancellationToken)` | `Caller approver`, `string toolName`, `Guid actionId`, `CancellationToken cancellationToken` | `Task<PolicyResult>` | Thrown or Unknown answers become an authorization error | Authorizes a person to approve or reject. |
+| `IPayloadProtector.ProtectAsync(tenantId, actionId, canonicalArguments, cancellationToken)` | `string tenantId`, `Guid actionId`, `ReadOnlyMemory<byte> canonicalArguments`, `CancellationToken cancellationToken` | `Task<PendingPayload>` | `PayloadProtectionException` or cancellation/provider exceptions may propagate; engine maps normal protection failure to ASP005 | Protects pending canonical arguments. |
+| `IPayloadProtector.UnprotectAsync(tenantId, actionId, payload, cancellationToken)` | `string tenantId`, `Guid actionId`, `PendingPayload payload`, `CancellationToken cancellationToken` | `Task<ReadOnlyMemory<byte>>` | `PayloadProtectionException` or cancellation/provider exceptions may propagate; engine maps normal decoding failure to ASP004/ASP007 | Recovers pending canonical arguments. |
+| `IAuditLog.Write(auditEvent)` | `AuditEvent auditEvent` | `void` | Implementations should surface failures; caller sees `AuditOutcome.Failed` where supported | Writes one audit event. |
+| `IAuditLog.WriteAsync(auditEvent, cancellationToken = default)` | `AuditEvent auditEvent`, `CancellationToken cancellationToken = default` | `ValueTask` | Implementations should surface failures; caller sees `AuditOutcome.Failed` where supported | Writes one audit event asynchronously. Default implementation calls `Write`. |
+
 ## Options are fixed at construction
 
 AgentShield copies its options when you create it, and validates them at that point. Changing the options object afterwards has no effect on a component that already exists, and no error or warning is raised. This is deliberate: a setting can never change while an async call is running. To apply a change, create a new AgentShield from the changed options (with dependency injection, change the configuration before the container builds the component). Per-request data is not part of the options and is unaffected.
+
+## Static helper classes
+
+| Class | Description |
+|---|---|
+| `Rules` | Static class providing `Pass`, `NeedsApproval` and `Deny` rule outcomes; it has no constructor. |
+| `DataFenceUser` | Static helper that creates a principal from application-supplied identity information; it has no constructor. |
+| `DataFenceClaims` | Static class containing shared claim names; it has no constructor. |
+
+| Member | Type | Description |
+|---|---|---|
+| `Rules.Pass` | `RuleOutcome` | A rule answer that has no objection to the request. |
+| `DataFenceClaims.TenantId` | `string` | The claim name used for the caller's tenant. |
 
 ## Value types
 | Type | Create | On bad input | Description |
@@ -24,6 +209,33 @@ AgentShield copies its options when you create it, and validates them at that po
 | AgentShieldResult | Completed, Denied, PendingApproval, InProgress, Rejected, Expired, InvalidRequest, PolicyError, StateStoreError, Failed, OutcomeUnknown | A bad code is replaced by ASA013; a bad token gives a PolicyError. | Result for the AI-facing caller. Token only for PendingApproval; output only for Completed; separate Audit outcome. |
 
 A factory that returns null on bad input never throws. Check the result for null before you use it. Code that only uses the AgentShield class does not need to do this.
+
+## Caller and lifecycle properties
+
+| Property | Type | Description |
+|---|---|---|
+| `Caller.CallerId` | `string` | The trusted caller id. |
+| `Caller.TenantId` | `string` | The caller's tenant. |
+| `Caller.Groups` | `IReadOnlyList<string>` | Groups supplied by the application's sign-in. |
+| `Caller.IsValid` | `bool` | Whether the caller has valid identity and group values. |
+| `StoreResult.Record` | `ActionRecord?` | The action snapshot carried by a store result, when present. |
+| `ActionRecord.ActionId` | `Guid` | The unique action id. |
+| `ActionRecord.Revision` | `long` | The revision, starting at 1 and increasing with each successful mutation. |
+| `ActionRecord.State` | `ActionState` | The current lifecycle state. |
+| `PendingPayload.Data` | `ReadOnlyMemory<byte>` | The protected bytes or customer-owned reference. |
+
+## WaitingRequest properties
+
+`ListPending` and `ListPendingAsync` return these read-only values without the tool arguments.
+
+| Property | Type | Description |
+|---|---|---|
+| `WaitingRequest.ApprovalId` | `string` | Id to pass to `Approve` or `Reject`. |
+| `WaitingRequest.ToolName` | `string` | The requested function name. |
+| `WaitingRequest.RequestedBy` | `string` | The caller who requested the action. |
+| `WaitingRequest.IdempotencyKey` | `string` | The request's idempotency key. |
+| `WaitingRequest.RequestedUtc` | `DateTimeOffset` | When the request was registered. |
+| `WaitingRequest.ExpiresUtc` | `DateTimeOffset` | When approval expires. |
 
 ## AgentShieldResult
 
@@ -170,22 +382,28 @@ Read errors include `InvalidOperationException` for malformed or undecryptable e
 
 | Value of `AuditLogMode` | Description |
 |---|---|
-| `Append` | Adds to an existing file and continues its numbering. This is the default. |
-| `Create` | Starts a new, empty file. An existing file is replaced. |
+| `AuditLogMode.Append` | Adds to an existing file and continues its numbering. This is the default. |
+| `AuditLogMode.Create` | Starts a new, empty file. An existing file is replaced. |
+
+| Value | Description |
+|---|---|
+| `AuditCallerIdMode.Raw` | Writes the caller id without hashing it. |
+| `AuditEventType.ExecutionCompleted` | Identifies a completed execution event. |
+| `PayloadKind.CustomerProtectedInline` | The payload contains customer-protected bytes stored inline. |
 
 | Property of `AuditEntry` | Type | Default | Description |
 |---|---|---|---|
-| `Number` | `long` | none | The sequence number of the entry, starting at 1. |
-| `TimeUtc` | `DateTimeOffset` | none | When the event happened. |
-| `Component` | `string` | none | The DataFence component that wrote the event. |
-| `Type` | `string` | none | What happened. |
-| `CallerId` | `string` | none | The signed-in user as written to the log, or `anonymous`. |
-| `CorrelationId` | `string` | none | The same value for every event from one call. |
-| `DurationMs` | `double` | none | The time spent so far in the call, in milliseconds. |
-| `TenantId` | `string` | none | The tenant, or blank. |
-| `RuleIds` | `IReadOnlyList<string>` | none | The rule codes behind the event. |
-| `Details` | `IReadOnlyDictionary<string, string>` | none | Extra named values that only one component has. |
-| `Message` | `string?` | none | Optional plain text about the event. |
+| `AuditEntry.Number` | `long` | none | The sequence number of the entry, starting at 1. |
+| `AuditEntry.TimeUtc` | `DateTimeOffset` | none | When the event happened. |
+| `AuditEntry.Component` | `string` | none | The DataFence component that wrote the event. |
+| `AuditEntry.Type` | `string` | none | What happened. |
+| `AuditEntry.CallerId` | `string` | none | The signed-in user as written to the log, or `anonymous`. |
+| `AuditEntry.CorrelationId` | `string` | none | The same value for every event from one call. |
+| `AuditEntry.DurationMs` | `double` | none | The time spent so far in the call, in milliseconds. |
+| `AuditEntry.TenantId` | `string` | none | The tenant, or blank. |
+| `AuditEntry.RuleIds` | `IReadOnlyList<string>` | none | The rule codes behind the event. |
+| `AuditEntry.Details` | `IReadOnlyDictionary<string, string>` | none | Extra named values that only one component has. |
+| `AuditEntry.Message` | `string?` | none | Optional plain text about the event. |
 
 `AuditEntry.ToString()` returns the entry as one readable line.
 
@@ -240,17 +458,17 @@ Set the properties, then pass the object to the AgentShield constructor: new Age
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| RequestStatus | IActionLifecycleStore? | null | The facade defaults to in-memory state, which is lost when the process ends. |
-| UserAuthorization | IAuthorizationHooks? | null | The facade defaults to permissive tool authorization; set hooks to restrict access. |
-| ApproverGroup | string | null | Only users in this group may approve or reject. |
-| PayloadProtection | IPayloadProtector? | null | Supply protection for saved waiting arguments. The facade defaults to a pass-through handler, not encryption. |
-| AuditLog | IAuditLog? | null | Optional destination for supported lifecycle events; early refusals are not all audited. |
-| Clock | TimeProvider | null | The time source. Defaults to the system clock. |
-| ApprovalLifetime | TimeSpan | 24 hours | How long a pending approval stays valid. Must be greater than zero. |
-| ExecutionLeaseMargin | TimeSpan | 1 minute | Added to the tool timeout to form the lease that detects abandoned executions. Must not be negative. |
-| RequireDifferentApprover | bool | true | The approver must be a different caller than the requester. |
-| AuditCallerIdMode | AuditCallerIdMode | Hashed | How the caller id is written to audit events: Hashed (lowercase hexadecimal SHA-256, or HMAC-SHA256 with the key) or Raw. The stored request keeps the real caller id. |
-| AuditCallerIdKey | string? | none | The optional key for hashed caller ids. Without it a plain SHA-256 hash is used. |
+| AgentShieldOptions.RequestStatus | IActionLifecycleStore? | null | The facade defaults to in-memory state, which is lost when the process ends. |
+| AgentShieldOptions.UserAuthorization | IAuthorizationHooks? | null | The facade defaults to permissive tool authorization; set hooks to restrict access. |
+| AgentShieldOptions.ApproverGroup | string? | null | Only users in this group may approve or reject. |
+| AgentShieldOptions.PayloadProtection | IPayloadProtector? | null | Supply protection for saved waiting arguments. The facade defaults to a pass-through handler, not encryption. |
+| AgentShieldOptions.AuditLog | IAuditLog? | null | Optional destination for supported lifecycle events; early refusals are not all audited. |
+| AgentShieldOptions.Clock | TimeProvider? | null | The time source. Defaults to the system clock. |
+| AgentShieldOptions.ApprovalLifetime | TimeSpan | 24 hours | How long a pending approval stays valid. Must be greater than zero. |
+| AgentShieldOptions.ExecutionLeaseMargin | TimeSpan | 1 minute | Added to the tool timeout to form the lease that detects abandoned executions. Must not be negative. |
+| AgentShieldOptions.RequireDifferentApprover | bool | true | The approver must be a different caller than the requester. |
+| AgentShieldOptions.AuditCallerIdMode | AuditCallerIdMode | Hashed | How the caller id is written to audit events: Hashed (lowercase hexadecimal SHA-256, or HMAC-SHA256 with the key) or Raw. The stored request keeps the real caller id. |
+| AgentShieldOptions.AuditCallerIdKey | string? | none | The optional key for hashed caller ids. Without it a plain SHA-256 hash is used. |
 
 ApproverGroup: only users in this group may approve or reject, for example options.ApproverGroup = "Managers". The name is yours to choose ("Managers" is only an example, you could use "Approvers" or "Finance"). It must be exactly the same text, including capital letters, as the group you put on the Caller. Your application puts the groups on the Caller from its own sign-in: Caller.Create("maria", "Managers"). Anyone else is refused with ASA003. Caller.CreateForTenant(tenantId, userId, groups) is for applications with several tenants.
 

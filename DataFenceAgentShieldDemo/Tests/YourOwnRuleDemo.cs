@@ -41,7 +41,7 @@ namespace Demo.Tests
         public static void StartDemo()
         {
             Console.WriteLine("1. (approved) Refund of the user's own order. The rule looks up the owner of order-2001. It is alice, and alice is the user, so your refund method runs.");
-            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, RuleOutcome, Allow, Run, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 on order-2001, and the rule looks up the order owner.
             // It is approved because the owner is alice, who is the user.
 
@@ -61,7 +61,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("2. (approved) Another user refunds their own order. order-2002 belongs to bob. The same rule works for every user, so your refund method runs for bob.");
-            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, RuleOutcome, Allow, Run, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Bob asks for a refund of 20 on order-2002, and the same rule looks up the owner.
             // It is approved because the owner is bob, who is the user.
 
@@ -81,7 +81,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("3. (approved) The rule only cares about the owner. Your rule says nothing about the amount, so a large refund of the user's own order passes this rule.");
-            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, RuleOutcome, Allow, Run, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 5000 on her own order-2001.
             // It is approved because this rule only checks the owner and never looks at the amount.
 
@@ -101,7 +101,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("4. (approved) A manager approves a refund for an order on hold.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShield.Approve, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, Caller, RuleOutcome, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Approve, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on her order-2003 that is on hold, and Maria approves it.
             // It is approved because Maria is in the Managers group and a person decided.
 
@@ -124,7 +124,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("5. (blocked) Alice asks to refund an order that belongs to Bob.");
-            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, RuleOutcome, Allow, Run, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 on order-2002, which belongs to bob.
             // It is blocked because the rule denies an order that does not belong to the user.
 
@@ -144,7 +144,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("6. (blocked) An unknown order has no owner, so the rule denies the refund.");
-            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, RuleOutcome, Allow, Run, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 on order-9999, which the database does not know.
             // It is blocked because an unknown order has no owner, so the rule denies it.
 
@@ -164,7 +164,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("7. (blocked) Alice's order is on hold, so the refund needs approval.");
-            // API: AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, AgentShield, Rules, Caller, RuleOutcome, Allow, Run, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for a refund of 20 on order-2003, which is hers but is on hold.
             // It is blocked because the rule answers NeedsApproval, so a person must decide first.
 
@@ -184,7 +184,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("8. (blocked) Configured. The same held order, but Maria rejects it, so your refund method never runs.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShield.Reject, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, Caller, RuleOutcome, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, Reject, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on her order-2003 that is on hold, and Maria rejects it.
             // It is blocked because the manager rejected the request, so the refund never runs.
 
@@ -207,7 +207,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("9. (blocked) Configured. Two rules together: your OwnOrderOnly rule runs first, then Amount > 100 needs approval. Alice's own order passes the first rule, but 5000 waits for a manager.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, ToolBuilder.If, Rules.NeedsApproval, Caller.Create, AgentShield.Run, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, Caller, RuleOutcome, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.Rule, ToolBuilder.If, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 5000 on her own order-2001, and then on bob's order-2002.
             // It is blocked because the first waits for a manager and the second is denied.
 
@@ -237,7 +237,7 @@ namespace Demo.Tests
             Console.WriteLine();
 
             Console.WriteLine("10. (blocked) An unknown order is denied and does not appear in the pending list.");
-            // API: AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, AgentShield.Allow, ToolBuilder.Rule, Caller.Create, AgentShield.Run, AgentShield.ListPending, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
+            // API: AgentShieldOptions, InMemoryActionLifecycleStore, AgentShield, Rules, Caller, RuleOutcome, PendingPayload, PayloadProtectionException, IPayloadProtector, Allow, Run, ListPending, AgentShieldOptions.RequestStatus, AgentShieldOptions.PayloadProtection, AgentShieldOptions.ApproverGroup, ToolBuilder.Rule, Rules.Deny, Rules.NeedsApproval, Rules.Pass, Caller.Create, Caller.CallerId, PayloadKind.CustomerProtectedInline, PendingPayload.Create, PendingPayload.Data, IPayloadProtector.ProtectAsync, IPayloadProtector.UnprotectAsync, AgentShieldResult.Status, AgentShieldResult.ActionId, AgentShieldResult.ApprovalId, AgentShieldResult.ReplayableOutput, AgentShieldResult.ErrorCode, AgentShieldResult.SafeMessage
             // Alice asks for 20 on order-9999, which nobody owns, and Maria lists waiting requests.
             // It is blocked because the rule denies it instead of sending it for approval.
 
