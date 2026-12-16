@@ -1,6 +1,6 @@
 # AgentShield API
 
-The core namespace is `DataFence.AgentShield`. Current source version: 1.1.5. The core library targets .NET 8 and .NET 10. `DataFence.AgentShield.SqlServer` and `DataFence.AgentShield.DependencyInjection` are separate adapter assemblies. This reference describes the current source. Individual model factories validate their inputs as described below; `AgentShieldOptions` is mutable and is copied by the facade at construction.
+The core namespace is `DataFence.AgentShield`. Current source version: 1.1.7. The core library targets .NET 8 and .NET 10. Dependency-injection helpers are included in the core assembly; `DataFence.AgentShield.SqlServer` is a separate adapter assembly. This reference describes the current source. Individual model factories validate their inputs as described below; `AgentShieldOptions` is mutable and is copied by the facade at construction.
 
 ## Complete public method reference
 
@@ -346,7 +346,7 @@ SqlServerActionLifecycleStore(connectionString, options) is a durable store. Ens
 | CommandTimeout | TimeSpan | 30 seconds | How long one database command may run before it is stopped. |
 
 
-## DependencyInjection adapter
+## Dependency-injection integration
 
 | Member | Purpose |
 |---|---|

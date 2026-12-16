@@ -54,9 +54,15 @@ var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: a
 You also get checks on the values the AI sends, human approval, protection against running the same request twice, and optional audit events for recorded lifecycle decisions.
 
 ## Status
-Current source release: 1.1.5.
+Current source release: 1.1.7.
 
-The core library targets .NET 8 and .NET 10. Reference `DataFence.AgentShield`; the SQL Server and dependency-injection adapters are separate projects.
+The core library targets .NET 8 and .NET 10. Dependency-injection helpers are included in `DataFence.AgentShield.dll`; the SQL Server adapter remains separate.
+
+### Upgrading from a release with a separate DI DLL
+
+Rebuild your application against the updated release. If you manually referenced `DataFence.AgentShield.DependencyInjection.dll`, remove that reference, including when you also use the NuGet package. The helpers remain in the `DataFence.AgentShield.DependencyInjection` namespace.
+
+If you reference DLLs directly from the ZIP and use the DI or hosted-recovery helpers, ensure `Microsoft.Extensions.DependencyInjection.Abstractions` and `Microsoft.Extensions.Hosting.Abstractions` are available in your application. If they are not already provided by your host, add those NuGet packages using versions compatible with your other dependencies (at least 8.0.2 and 8.0.1, respectively). NuGet users receive these as dependencies of the AgentShield package. These abstractions do not provide a DI container; use your host's container or add `Microsoft.Extensions.DependencyInjection`.
 
 ## What it covers
 - Explicit tool registration with a name, a contract version, a typed argument class, limits and policies.
@@ -225,4 +231,4 @@ Good to know:
 ## Error codes
 (ASA010 is a rule answer; ASA011 and ASA012 mean a setup mistake, see shield.Check())
 
-Release version: 1.1.6
+Release version: 1.1.7

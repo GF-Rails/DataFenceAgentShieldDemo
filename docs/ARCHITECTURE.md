@@ -1,6 +1,6 @@
 # AgentShield architecture
 
-Current source version: 1.1.5.
+Current source version: 1.1.7.
 
 ## Components
 
@@ -10,12 +10,11 @@ Current source version: 1.1.5.
 - `ToolBuilder<TArgs>` and `Rules` form the fluent tool and policy surface on the facade.
 - `AgentShieldRecovery` is a host-callable recovery pass. `AddAgentShieldRecovery` is the dependency-injection hosted timer adapter.
 - `AuditLog`/`IAuditLog` provide audit output. Pending payload protection is supplied through `IPayloadProtector`; current caller authorization is supplied through `IAuthorizationHooks`.
-- `DependencyInjection` contains service-registration extensions and `ToolRegistry`. It never discovers tools automatically.
+- `DataFence.AgentShield.DependencyInjection` contains service-registration extensions and `ToolRegistry` in the core assembly. It never discovers tools automatically.
 - `AgentShield` is the core assembly `DataFence.AgentShield`.
 - `SqlServerStore` is the separate `DataFence.AgentShield.SqlServer` assembly.
-- `DependencyInjection` is the separate `DataFence.AgentShield.DependencyInjection` assembly.
 
-The library targets .NET 8 and .NET 10. Core code has no LLM, EF Core, Redis or database-driver dependency. SQL Server and dependency-injection integration are separate adapter projects.
+The library targets .NET 8 and .NET 10. Core code has no LLM, EF Core, Redis or database-driver dependency. SQL Server is a separate adapter project; dependency-injection integration references the Microsoft DI and hosting abstractions.
 
 ## Concepts
 - Policy decision: Allow, Deny or RequireApproval.
