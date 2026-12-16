@@ -1,5 +1,7 @@
 # AgentShield architecture
 
+Current source version: 1.1.5.
+
 ## Components
 
 - `AgentShield` is the simple facade: it validates and copies `AgentShieldOptions`, registers typed tools, and exposes synchronous and asynchronous run, approval, rejection, pending-list and recovery operations.
@@ -9,8 +11,11 @@
 - `AgentShieldRecovery` is a host-callable recovery pass. `AddAgentShieldRecovery` is the dependency-injection hosted timer adapter.
 - `AuditLog`/`IAuditLog` provide audit output. Pending payload protection is supplied through `IPayloadProtector`; current caller authorization is supplied through `IAuthorizationHooks`.
 - `DependencyInjection` contains service-registration extensions and `ToolRegistry`. It never discovers tools automatically.
+- `AgentShield` is the core assembly `DataFence.AgentShield`.
+- `SqlServerStore` is the separate `DataFence.AgentShield.SqlServer` assembly.
+- `DependencyInjection` is the separate `DataFence.AgentShield.DependencyInjection` assembly.
 
-The library targets .NET 8 and .NET 10. Core code has no LLM, EF Core, Redis or database-driver dependency. SQL Server is a separate adapter project.
+The library targets .NET 8 and .NET 10. Core code has no LLM, EF Core, Redis or database-driver dependency. SQL Server and dependency-injection integration are separate adapter projects.
 
 ## Concepts
 - Policy decision: Allow, Deny or RequireApproval.
@@ -30,14 +35,14 @@ The library targets .NET 8 and .NET 10. Core code has no LLM, EF Core, Redis or 
 A timeout or exception does not prove the external effect failed. Such actions are recorded as OutcomeUnknown and are resolved only by explicit reconciliation. AgentShield never re-executes them automatically.
 
 ## Storage providers
-Providers implement `IActionLifecycleStore`. `InMemoryActionLifecycleStore` is process-local and uses a supplied `TimeProvider`. `SqlServerActionLifecycleStore` keeps lifecycle transitions in short SQL transactions and uses the SQL Server clock. Each mutation must check state, binding and revision atomically, decide expiry and leases with the provider clock, and be safe for concurrent callers. The `StoreConformance` project is the test suite a provider must pass; the repository's conformance claims apply only to providers that actually execute it.
+Providers implement `IActionLifecycleStore`. `InMemoryActionLifecycleStore` is process-local and uses a supplied `TimeProvider`. `SqlServerActionLifecycleStore` keeps lifecycle transitions in short SQL transactions and uses `SYSUTCDATETIME()` as the provider clock. Each mutation must check state, binding and revision atomically, decide expiry and leases with the provider clock, and be safe for concurrent callers. A provider that is uncertain whether a submitted mutation committed must return `StorageFailure` with `IsOutcomeUncertain=true` and callers must read the record before retrying. The `StoreConformance` project is the provider test suite; conformance should be reported only for providers that actually run it.
 
 ## Engine boundaries
 
 The facade creates an `AgentShieldEngine` from its copied options and registered tools. The engine registers once per tenant, caller and idempotency key, then performs authorization and policy decisions before claiming execution. Approval can never execute during the original call: it atomically consumes approval and claims execution only when an approver resumes. A handler timeout is cooperative; no result may prove that an external effect did or did not happen.
 
-## Retention
-Duplicate protection lasts only as long as records are kept. The recommended minimum is 30 days.
+## Retention and recovery
+Duplicate protection lasts only as long as records are kept. `PurgeTerminalAsync` removes only terminal records older than the supplied age and never purges `OutcomeUnknown`, `Executing`, `Registered` or `PendingApproval` records. `AgentShieldRecovery` marks expired executions as `OutcomeUnknown` and optionally purges terminal records; it never executes a handler again. The recommended retention starting point is 30 days, but applications must choose a retention policy appropriate to their reconciliation and audit requirements.
 
 ## Pending payloads
 The payload holds the validated arguments as versioned JSON. You supply the protection (IPayloadProtector) and tenant-scoped access. If protection or decoding fails, the action is not executed.

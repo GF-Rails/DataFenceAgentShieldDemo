@@ -8,14 +8,15 @@ Demo, protected DLLs and docs: https://github.com/GF-Rails/DataFenceAgentShieldD
 
 ## Users and the tamper-evident audit log
 
-AgentShield does not store or register users. Your application signs the user in, and you pass the result to AgentShield. If you already have a ClaimsPrincipal (for example `HttpContext.User` in ASP.NET Core), pass it to `Caller.FromPrincipal`:
+AgentShield does not store or register users. Your application signs the user in. Pass its ClaimsPrincipal directly (for example `HttpContext.User` in ASP.NET Core):
 
 ```csharp
-var caller = Caller.FromPrincipal(HttpContext.User);
-var result = shield.Run(caller, "IssueRefund", json);
+using DataFence.AgentShield;
+
+var result = shield.Run(HttpContext.User, "IssueRefund", json);
 ```
 
-`Caller.FromPrincipal` takes the user id from the name identifier claim (or the name), the tenant from the `TenantId` claim, and the groups from the role claims. An anonymous principal gives an invalid caller, and the request is refused. `Caller.Create` and `Caller.CreateForTenant` still work as before.
+AgentShield takes the user id from the name identifier claim (or the name), the tenant from the `TenantId` claim, and the groups from the role claims. An anonymous principal gives an invalid caller, and the request is refused. `Caller.FromPrincipal`, `Caller.Create` and `Caller.CreateForTenant` still work as before. Direct principal calls are extension methods in the `DataFence.AgentShield` namespace.
 
 Audit events carry the caller id as a lowercase hexadecimal hash by default, never the id itself. Set `AuditCallerIdKey` on `AgentShieldOptions` to use a keyed hash (HMAC-SHA256) that cannot be matched without the key, or set `AuditCallerIdMode` to `Raw` to write the id as it is. Every event carries the component name `AgentShield` and a correlation id, which is the action id, so all events of one action can be found together. The stored request keeps the real caller id.
 
@@ -53,7 +54,7 @@ var result = shield.Run(user, toolNameFromAI, valuesFromAI);   // web servers: a
 You also get checks on the values the AI sends, human approval, protection against running the same request twice, and optional audit events for recorded lifecycle decisions.
 
 ## Status
-Early development.
+Current source release: 1.1.5.
 
 The core library targets .NET 8 and .NET 10. Reference `DataFence.AgentShield`; the SQL Server and dependency-injection adapters are separate projects.
 
@@ -69,14 +70,11 @@ The core library targets .NET 8 and .NET 10. Reference `DataFence.AgentShield`; 
 - It does not re-run an action after a lease expires.
 - It does not encrypt pending payloads by default. Supply an `IPayloadProtector` for production data.
 
-## Licensing
-AgentShield runs as a 30-day full-function trial. After the trial, or with an invalid license, the engine denies requests with the code ASL001 and never runs a tool. Activate a license key once per developer computer with DataFenceLicense.TryActivate, or use the Manage License menu in the demo. TryDeactivate(out message) releases the computer without typing the key, so the license can be used elsewhere. DataFenceInfo.Report() returns a text report for support: version, runtime, license status and the version of every AgentShield DLL (About License in the demo menu).
-
 ## SQL Server provider
 SqlServerStore provides a durable SQL Server lifecycle store using the database clock. Call EnsureSchemaAsync once to create the table.
 
 ## Demo
-The Demo project is a console menu with introductory and advanced examples, including rules, approvals, users, auditing, idempotency, payload protection, dependency injection, SQL Server and asynchronous calls. Every item except the SQL Server one uses the in-memory store and needs no database. The SQL Server item asks for a test database connection string, or you can press Enter to skip it. License management is in the Manage License menu.
+The Demo project is a console menu with introductory and advanced examples, including rules, approvals, users, auditing, idempotency, payload protection, dependency injection, SQL Server and asynchronous calls. Every item except the SQL Server one uses the in-memory store and needs no database. The SQL Server item asks for a test database connection string, or you can press Enter to skip it.
 
 ## Quick start
 You already have functions the AI may call. Register each one with AgentShield, add your rules, then pass the AI's request to Run (or RunAsync in a web server). Approve and Reject have the same pairs.
@@ -227,4 +225,4 @@ Good to know:
 ## Error codes
 (ASA010 is a rule answer; ASA011 and ASA012 mean a setup mistake, see shield.Check())
 
-Release version: 1.1.5
+Release version: 1.1.6

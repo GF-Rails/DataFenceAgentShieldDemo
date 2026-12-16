@@ -1,6 +1,6 @@
 # AgentShield API
 
-The core namespace is `DataFence.AgentShield`. The core library targets .NET 8 and .NET 10; SQL Server and dependency injection are separate adapters. This reference describes the current source. Individual model factories validate their inputs as described below; `AgentShieldOptions` is mutable and is copied by the facade at construction.
+The core namespace is `DataFence.AgentShield`. Current source version: 1.1.5. The core library targets .NET 8 and .NET 10. `DataFence.AgentShield.SqlServer` and `DataFence.AgentShield.DependencyInjection` are separate adapter assemblies. This reference describes the current source. Individual model factories validate their inputs as described below; `AgentShieldOptions` is mutable and is copied by the facade at construction.
 
 ## Complete public method reference
 
@@ -30,6 +30,29 @@ The core namespace is `DataFence.AgentShield`. The core library targets .NET 8 a
 | `AgentShield.ListPending(approver, maxCount = 100)` | `Caller approver`, `int maxCount = 100` | `IReadOnlyList<WaitingRequest>` | `OperationCanceledException` may propagate; unexpected read/setup errors return an empty list | Synchronously lists pending approvals visible to the approver. |
 | `AgentShield.ListPendingAsync(approver, maxCount = 100, cancellationToken = default)` | `Caller approver`, `int maxCount = 100`, `CancellationToken cancellationToken = default` | `Task<IReadOnlyList<WaitingRequest>>` | `OperationCanceledException` may propagate; unexpected read/setup errors return an empty list | Asynchronously lists pending approvals visible to the approver. |
 | `AgentShield.RecoverAbandonedAsync(batchSize = 100, purgeOlderThan = null, cancellationToken = default)` | `int batchSize = 100`, `TimeSpan? purgeOlderThan = null`, `CancellationToken cancellationToken = default` | `Task<RecoveryReport>` | `OperationCanceledException` may propagate; unexpected setup/read errors return a zero report | Marks abandoned executions unknown and optionally purges terminal records; never re-runs handlers. |
+
+### ClaimsPrincipal extensions
+
+`ClaimsPrincipalExtensions` is a public static class in `DataFence.AgentShield`. Import that namespace to call these methods on an `AgentShield` or `AgentShieldEngine` instance. Each method converts the principal with `Caller.FromPrincipal` and delegates to the corresponding method; a null or anonymous principal becomes an invalid caller. The application must authenticate the user and supply trusted claims. Cancellation and other behavior are the same as for the corresponding methods above and in the advanced engine reference.
+
+| Extension method | Complete parameters | Return type | Description |
+|---|---|---|---|
+| `ClaimsPrincipalExtensions.Run` | `this AgentShield shield`, `ClaimsPrincipal user`, `string toolNameFromAI`, `string valuesFromAI`, `string? idempotencyKey = null` | `AgentShieldResult` | Runs a tool with JSON arguments. |
+| `ClaimsPrincipalExtensions.Run<TArgs>` | `this AgentShield shield`, `ClaimsPrincipal user`, `string toolNameFromAI`, `TArgs values`, `string? idempotencyKey = null`; `TArgs : notnull` | `AgentShieldResult` | Runs a tool with typed arguments. |
+| `ClaimsPrincipalExtensions.RunAsync` | `this AgentShield shield`, `ClaimsPrincipal user`, `string toolNameFromAI`, `string valuesFromAI`, `string? idempotencyKey = null`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Asynchronously runs a tool with JSON arguments. |
+| `ClaimsPrincipalExtensions.RunAsync<TArgs>` | `this AgentShield shield`, `ClaimsPrincipal user`, `string toolNameFromAI`, `TArgs values`, `string? idempotencyKey = null`, `CancellationToken cancellationToken = default`; `TArgs : notnull` | `Task<AgentShieldResult>` | Asynchronously runs a tool with typed arguments. |
+| `ClaimsPrincipalExtensions.Approve` | `this AgentShield shield`, `ClaimsPrincipal approver`, `string approvalId` | `AgentShieldResult` | Approves a pending request by approval id. |
+| `ClaimsPrincipalExtensions.Approve` | `this AgentShield shield`, `ClaimsPrincipal approver`, `AgentShieldResult waitingResult` | `AgentShieldResult` | Approves the request represented by a pending result. |
+| `ClaimsPrincipalExtensions.Reject` | `this AgentShield shield`, `ClaimsPrincipal approver`, `string approvalId` | `AgentShieldResult` | Rejects a pending request by approval id. |
+| `ClaimsPrincipalExtensions.Reject` | `this AgentShield shield`, `ClaimsPrincipal approver`, `AgentShieldResult waitingResult` | `AgentShieldResult` | Rejects the request represented by a pending result. |
+| `ClaimsPrincipalExtensions.ApproveAsync` | `this AgentShield shield`, `ClaimsPrincipal approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Asynchronously approves a pending request. |
+| `ClaimsPrincipalExtensions.RejectAsync` | `this AgentShield shield`, `ClaimsPrincipal approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Asynchronously rejects a pending request. |
+| `ClaimsPrincipalExtensions.ListPending` | `this AgentShield shield`, `ClaimsPrincipal approver`, `int maxCount = 100` | `IReadOnlyList<WaitingRequest>` | Lists pending requests visible to the approver. |
+| `ClaimsPrincipalExtensions.ListPendingAsync` | `this AgentShield shield`, `ClaimsPrincipal approver`, `int maxCount = 100`, `CancellationToken cancellationToken = default` | `Task<IReadOnlyList<WaitingRequest>>` | Asynchronously lists pending requests visible to the approver. |
+| `ClaimsPrincipalExtensions.ExecuteAsync<TArgs>` | `this AgentShieldEngine engine`, `ClaimsPrincipal caller`, `string toolName`, `int toolContractVersion`, `string idempotencyKey`, `TArgs arguments`, `CancellationToken cancellationToken = default`; `TArgs : notnull` | `Task<AgentShieldResult>` | Runs a typed request using the advanced engine. |
+| `ClaimsPrincipalExtensions.ApproveAsync` | `this AgentShieldEngine engine`, `ClaimsPrincipal approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Approves a pending request using the advanced engine. |
+| `ClaimsPrincipalExtensions.RejectAsync` | `this AgentShieldEngine engine`, `ClaimsPrincipal approver`, `string approvalId`, `CancellationToken cancellationToken = default` | `Task<AgentShieldResult>` | Rejects a pending request using the advanced engine. |
+| `ClaimsPrincipalExtensions.ListPendingAsync` | `this AgentShieldEngine engine`, `ClaimsPrincipal approver`, `int maxCount = 100`, `CancellationToken cancellationToken = default` | `Task<IReadOnlyList<WaitingRequest>>` | Lists pending requests using the advanced engine. |
 
 ### ToolBuilder and rule methods
 
@@ -122,10 +145,6 @@ The `AddAgentShieldTool`, `AddAgentShield` and `AddAgentShieldRecovery` methods 
 | `DelegateAuditLog.WriteAsync(auditEvent, cancellationToken = default)` | `AuditEvent auditEvent`, `CancellationToken cancellationToken = default` | `ValueTask` | Delegate exceptions propagate | Writes through the async delegate, or the sync delegate if none was supplied. |
 | `DataFenceUser.Create(userId = null, tenantId = null, roles = null)` | `string? userId = null`, `string? tenantId = null`, `IEnumerable<string>? roles = null` | `ClaimsPrincipal` | none; null/empty/whitespace user id yields an anonymous principal | Creates a principal from application-owned identity claims; it does not authenticate or store users. |
 | `Caller.FromPrincipal(user)` | `ClaimsPrincipal user` | `Caller` | none; null or anonymous input returns an invalid caller | Builds a trusted caller from a signed-in principal. |
-| `DataFenceLicense.TryActivate(licenseKey, out message)` | `string licenseKey`, `out string message` | `bool` | License-service failures are reported through the return value/message, not a separate API contract | Activates this computer. |
-| `DataFenceLicense.TryDeactivate(out message)` | `out string message` | `bool` | License-service/no-active-license failures are reported through return value/message | Deactivates the license stored on this computer. |
-| `DataFenceLicense.TryDeactivate(licenseKey, out message)` | `string licenseKey`, `out string message` | `bool` | License-service failures are reported through return value/message | Deactivates by license key. |
-
 ### Model and factory methods
 
 | Overload | Complete parameters | Return type | Exceptions | Description |
@@ -415,19 +434,6 @@ Read errors include `InvalidOperationException` for malformed or undecryptable e
 | `CorrelationId` | `string` | empty | AgentShield writes the action id, so all events of one action share it. |
 | `Duration` | `TimeSpan` | none | Not set by AgentShield. |
 
-## Licensing (namespace DataFence.AgentShield)
-
-DataFenceLicense (static):
-- Status: LicenseStatus, one of Unlicensed, Trial or Licensed.
-- IsLicensed: true for Trial and Licensed.
-- TryActivate(licenseKey, out message): activates this computer through the DataFence license service. The key is not stored. Returns true on success.
-- TryDeactivate(licenseKey, out message): releases this computer so the key can be used on another computer.
-- TryDeactivate(out message): releases this computer without typing the key, using the license stored on this computer. The message names the deactivated key in masked form (last four characters), or says there is no active license to deactivate.
-- Changing keys: When you receive a new key (for example at renewal), deactivate the old license and then activate the new one. Deactivate is mainly for moving a license to another computer. Check the returned success value and message before proceeding. The Manage License menu shows the active product and masked key (for example "...A1B2").
-- NotLicensedMessage: the standard text.
-
-When Status is Unlicensed, AgentShieldEngine.ExecuteAsync, ApproveAsync and RejectAsync return AgentShieldStatus.Denied with ErrorCode ASL001 and never run a tool, and AgentShieldRecovery.RunOnceAsync does nothing. The trial lasts 30 days.
-
 ## AgentShield facade
 
 `new AgentShield()` uses default options; `new AgentShield(options)` validates and copies them. `AgentShield.Options` exposes the validated copy, but modifying it later does not reconfigure the facade. The default facade uses an in-memory store, permissive tool authorization and a pass-through payload handler that **does not encrypt** waiting arguments. Configure a suitable store, authorization and `PayloadProtection` for production. The advanced `AgentShieldEngine`, unlike the facade, refuses an approval-requiring request when no protector is supplied.
@@ -477,7 +483,6 @@ Amounts and currency: a number such as Amount is a plain number. AgentShield doe
 ## Error codes
 | Code | Meaning |
 |---|---|
-| ASL001 | Not licensed. |
 | AST001 | Tool not found or not registered. |
 | AST002 | Tool contract version not supported. |
 | AST003 | Values do not match the tool. |
